@@ -78,7 +78,7 @@ export const FAQ_ITEMS = [
   {
     key: '8',
     label: 'How is my personal & financial data protected?',
-    children: 'We take data privacy seriously. Your personal and financial data is encrypted end-to-end and stored on secure servers. We share your information only with the specific lender you explicitly consent to apply with. You can request deletion of your data at any time by writing to contact@realmoneygroups.in.',
+    children: 'We take data privacy seriously. Your personal and financial data is encrypted end-to-end and stored on secure servers. We share your information only with the specific lender you explicitly consent to apply with. You can request deletion of your data at any time by writing to info@realmoneygroups.in.',
   },
 ];
 

@@ -363,7 +363,7 @@ const LoginPage: React.FC = () => {
             <p style={{ color: 'var(--text-muted)', fontSize: 12.5, margin: 0 }}>
               Don't have access?{' '}
               <a
-                href="mailto:admin@realmoneygroups.in"
+                href="mailto:info@realmoneygroups.in"
                 style={{ color: NAVY, fontWeight: 600, textDecoration: 'none' }}
               >
                 Contact your administrator

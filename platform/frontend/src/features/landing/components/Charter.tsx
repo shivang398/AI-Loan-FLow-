@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { C, DISPLAY, SANS, ROMAN } from '../theme';
 import { Reveal, Ornament } from './Royal';
+import { EMAIL, PHONE_DISPLAY } from '../contact';
 
 // Each article restates the site's own FAQ, Fair Practice Code, privacy and grievance text — keep them in sync.
 // Deliberately no approval guarantees and no rates presented as ours: the lender sanctions and prices the loan.
@@ -11,7 +12,7 @@ const ARTICLES = [
   { title: 'Every charge in writing, upfront',    text: 'The interest rate, processing fee and all other charges are disclosed before you proceed. No hidden charges.' },
   { title: 'Your data, only with your consent',   text: 'Shared only with the lender you choose to apply with, and deleted whenever you ask.' },
   { title: 'Clear advice, never pressure',        text: 'Plain language, honest comparisons and no coercive practices — the choice of lender is always yours.' },
-  { title: 'Complaints answered in 7 days',       text: 'Write to contact@realmoneygroups.in. Anything unresolved can be escalated to the Banking Ombudsman.' },
+  { title: 'Complaints answered in 7 days',       text: `Write to ${EMAIL} or call ${PHONE_DISPLAY}. Anything unresolved can be escalated to the Banking Ombudsman.` },
 ];
 
 /** Gold wax seal */
@@ -80,7 +81,7 @@ const Charter: React.FC = () => (
                 <strong style={{ color: C.goldLight }}>Beware of loan fraud.</strong>{' '}
                 No one from Real Money will ever ask you to pay money, transfer a “processing fee” or share an OTP to get a loan approved.
                 If someone does, stop and report it at <span style={{ color: C.onDark }}>cybercrime.gov.in</span> or call <span style={{ color: C.onDark }}>1930</span>,
-                and tell us at <span style={{ color: C.onDark }}>contact@realmoneygroups.in</span>.
+                and tell us at <span style={{ color: C.onDark }}>{EMAIL}</span>.
               </p>
             </div>
 

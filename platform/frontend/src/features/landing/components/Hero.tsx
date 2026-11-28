@@ -1,8 +1,9 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check } from 'lucide-react';
+import { Check, Phone } from 'lucide-react';
 import { C, DISPLAY, SANS } from '../theme';
 import CreditReportCheck from './CreditReportCheck';
+import { PHONE_DISPLAY, PHONE_TEL } from '../contact';
 
 // Facts about Real Money itself — rates and disbursal times belong to the lenders, not the DSA
 const FACTS = [
@@ -79,6 +80,11 @@ const Hero: React.FC = () => {
             ))}
           </motion.div>
 
+          <motion.div {...enter(0.4)} style={{ display: 'flex', gap: 22, flexWrap: 'wrap', marginTop: 28, fontFamily: SANS, fontSize: 14 }}>
+            <a href={PHONE_TEL} style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.onDark, textDecoration: 'none' }}>
+              <Phone size={15} color={C.gold} /> {PHONE_DISPLAY}
+            </a>
+          </motion.div>
         </div>
 
         {/* Credit report check */}
