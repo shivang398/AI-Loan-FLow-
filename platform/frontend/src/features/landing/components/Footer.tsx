@@ -1,6 +1,6 @@
 import React from 'react';
 import { Mail, Phone, MapPin } from 'lucide-react';
-import { EMAIL, PHONE_DISPLAY, PHONE_TEL } from '../contact';
+import { ADDRESS_DISPLAY, EMAIL, PHONE_DISPLAY, PHONE_TEL } from '../contact';
 import { Link } from 'react-router-dom';
 import { Modal } from 'antd';
 import { RealMoneyLogoWhite } from '../../../shared/components/RealMoneyLogo';
@@ -61,12 +61,12 @@ const Footer: React.FC = () => {
               Corporate DSA specialising in personal loans, empanelled with leading banks &amp; NBFCs across India.
             </p>
             {[
-              { Icon: MapPin, text: 'Jaipur, Rajasthan, India' },
+              { Icon: MapPin, text: ADDRESS_DISPLAY },
               { Icon: Mail,   text: EMAIL,         href: `mailto:${EMAIL}` },
               { Icon: Phone,  text: PHONE_DISPLAY, href: PHONE_TEL },
             ].map(({ Icon, text, href }) => (
-              <div key={text} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0' }}>
-                <Icon size={14} color={C.gold} />
+              <div key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '4px 0', maxWidth: 320 }}>
+                <Icon size={14} color={C.gold} style={{ flexShrink: 0, marginTop: 4 }} />
                 {href
                   ? <a href={href} style={{ ...link, display: 'inline', padding: 0 }}>{text}</a>
                   : <span style={{ ...link, display: 'inline', padding: 0, cursor: 'default' }}>{text}</span>}
