@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Drawer } from 'antd';
 import { Menu, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { RealMoneyLogoWhite } from '../../../shared/components/RealMoneyLogo';
 import { C, SANS } from '../theme';
 import { useGoToSection } from '../useGoToSection';
@@ -45,7 +45,7 @@ const Navbar: React.FC = () => {
         transition: 'background .3s',
       }}>
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: '0 24px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Real Money — back to top" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <RealMoneyLogoWhite markSize={36} fontSize={16} subtitle="Personal Loan Advisory" id="nav-logo" />
           </button>
 
@@ -57,13 +57,14 @@ const Navbar: React.FC = () => {
                 {l.label}
               </button>
             ))}
-            <button onClick={() => navigate('/blog')} className="lp-navlink" style={linkStyle}
+            {/* Real <a href> links (not buttons) so search engines can follow them */}
+            <Link to="/blog" className="lp-navlink" style={{ ...linkStyle, textDecoration: 'none' }}
               onMouseEnter={e => (e.currentTarget.style.color = C.goldLight)}
               onMouseLeave={e => (e.currentTarget.style.color = C.onDarkDim)}>
               Blog
-            </button>
+            </Link>
             <span style={{ width: 1, height: 18, background: 'rgba(201,160,74,0.35)' }} />
-            <button onClick={() => navigate('/login')} className="lp-navlink" style={{ ...linkStyle, color: C.onDark }}>Log in</button>
+            <Link to="/login" rel="nofollow" className="lp-navlink" style={{ ...linkStyle, color: C.onDark, textDecoration: 'none' }}>Log in</Link>
             <button onClick={() => go('apply')} className="lp-btn lp-btn-gold" style={{ height: 42, padding: '0 22px', fontSize: 12 }}>
               Apply now
             </button>
@@ -88,13 +89,13 @@ const Navbar: React.FC = () => {
             {l.label}
           </button>
         ))}
-        <button onClick={() => { setOpen(false); navigate('/blog'); }} style={{ ...linkStyle, display: 'block', width: '100%', textAlign: 'left', padding: '16px 24px', color: C.onDark, borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
+        <Link to="/blog" onClick={() => setOpen(false)} style={{ ...linkStyle, display: 'block', width: '100%', boxSizing: 'border-box', textAlign: 'left', padding: '16px 24px', color: C.onDark, textDecoration: 'none', borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
           Blog
-        </button>
+        </Link>
         <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <button onClick={() => go('apply')} className="lp-btn lp-btn-gold" style={{ height: 48 }}>Apply now</button>
           <button onClick={() => navigate('/login')} className="lp-btn lp-btn-on-dark" style={{ height: 48 }}>Log in</button>
-          <button onClick={() => navigate('/careers')} style={{ ...linkStyle, marginTop: 8 }}>Careers</button>
+          <Link to="/careers" onClick={() => setOpen(false)} style={{ ...linkStyle, marginTop: 8, textAlign: 'center', textDecoration: 'none' }}>Careers</Link>
         </div>
       </Drawer>
     </>

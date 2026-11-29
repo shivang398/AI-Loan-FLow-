@@ -29,8 +29,8 @@ describe('Authentication & RBAC Integration', () => {
       </Provider>
     );
 
-    // Mock Login
-    const emailInput = screen.getByPlaceholderText(/admin@realmoneygroups.in/i);
+    // Mock Login (the login page is loaded on demand — wait for it)
+    const emailInput = await screen.findByPlaceholderText(/admin@realmoneygroups.in/i, {}, { timeout: 5000 });
     const passwordInput = screen.getByPlaceholderText(/••••••••/i);
     const submitButton = screen.getByRole('button', { name: /Sign In to Dashboard/i });
 

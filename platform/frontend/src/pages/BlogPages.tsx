@@ -49,7 +49,7 @@ const Meta: React.FC<{ post: PostSummary; light?: boolean }> = ({ post, light })
 /** /blog — published posts, newest first. */
 export const BlogListPage: React.FC = () => {
   usePageMeta({
-    title: 'Blog | Personal Loans, Credit Score & CIBIL Guides — Real Money',
+    title: 'Personal Loan & CIBIL Score Guides | Real Money Blog',
     description: 'Plain-language guides on personal loans, credit scores, CIBIL reports and borrowing safely, from the Real Money team in Jaipur.',
     path: '/blog',
   });
@@ -110,7 +110,7 @@ export const BlogPostPage: React.FC = () => {
   }, [slug]);
 
   usePageMeta({
-    title: post ? `${post.title} | Real Money Blog` : 'Real Money Blog',
+    title: post ? `${post.title} | Real Money` : 'Real Money Blog',
     description: post?.excerpt,
     path: `/blog/${slug}`,
   });

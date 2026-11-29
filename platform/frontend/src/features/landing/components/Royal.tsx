@@ -1,5 +1,6 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+// LazyMotion + m: the small build of framer-motion (only the features used here) — keeps the homepage download light
+import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 import { C, DISPLAY, SANS } from '../theme';
 
 /** Gold rule with a diamond centrepiece — the page's signature ornament */
@@ -50,13 +51,15 @@ export const Reveal: React.FC<{ children: React.ReactNode; delay?: number; style
   const reduce = useReducedMotion();
   if (reduce) return <div style={style} className={className}>{children}</div>;
   return (
-    <motion.div
-      className={className} style={style}
-      initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
+    <LazyMotion features={domAnimation}>
+      <m.div
+        className={className} style={style}
+        initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {children}
+      </m.div>
+    </LazyMotion>
   );
 };
 

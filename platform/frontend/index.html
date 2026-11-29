@@ -10,7 +10,7 @@
     <!--# if expr="$seo_path" -->
     <!--# include virtual="/__seo/head$seo_path" stub="seo_fallback" -->
     <!--# else -->
-    <title>Real Money | Personal Loan Advisor &amp; Free Credit Score Check, Jaipur</title>
+    <title>Personal Loans in Jaipur &amp; Free Credit Score | Real Money</title>
     <meta name="description" content="Apply once and compare personal-loan offers from leading banks and NBFCs. Check your credit score free — it does not affect your score. No fee for borrowers." />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://realmoneygroups.in/" />
@@ -63,7 +63,11 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- All site fonts in one request (the browser downloads only the font files a page actually uses) -->
+    <!-- Loaded without blocking the first paint: text shows at once in a fallback font, then switches (display=swap) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
   </head>
   <body>
     <!-- Readable before JavaScript runs (crawlers, link previews, slow phones); React replaces it on load. -->

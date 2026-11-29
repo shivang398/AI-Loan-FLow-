@@ -41,7 +41,7 @@ export const landingTheme = {
 
 const LandingPage: React.FC = () => {
   usePageMeta({
-    title: 'Real Money | Personal Loan Advisor & Free Credit Score Check, Jaipur',
+    title: 'Personal Loans in Jaipur & Free Credit Score | Real Money',
     description: 'Apply once and compare personal-loan offers from leading banks and NBFCs. Check your credit score free — it does not affect your score. No fee for borrowers.',
     path: '/',
   });

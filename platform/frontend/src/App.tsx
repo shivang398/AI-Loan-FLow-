@@ -4,19 +4,20 @@ import { App as AntApp, ConfigProvider, Spin } from 'antd';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import LandingPage from './pages/LandingPage';
-import CareersPage from './pages/CareersPage';
-import LoginPage from './pages/auth/LoginPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { useSelector } from 'react-redux';
 import { RootState } from './store';
 import FeatureErrorBoundary from './shared/components/FeatureErrorBoundary';
-import TabbedPage from './shared/components/TabbedPage';
 import { ROLE_HOME } from './store/slices/authSlice';
 import './index.css';
 
 // Staff screens load only after sign-in, so the public pages stay small and fast
+// Only the homepage is in the first download (page speed is a ranking signal); every other page loads on demand
+const CareersPage = lazyWithReload(() => import('./pages/CareersPage'));
+const LoginPage = lazyWithReload(() => import('./pages/auth/LoginPage'));
+const ForgotPasswordPage = lazyWithReload(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazyWithReload(() => import('./pages/auth/ResetPasswordPage'));
+const TabbedPage = lazyWithReload(() => import('./shared/components/TabbedPage'));   // staff screens only (pulls in antd Tabs)
 const DashboardLayout = lazyWithReload(() => import('./layouts/DashboardLayout'));
 const DashboardOverview = lazyWithReload(() => import('./features/dashboard/components/DashboardOverview'));
 const UserManagement = lazyWithReload(() => import('./features/users/components/UserManagement'));

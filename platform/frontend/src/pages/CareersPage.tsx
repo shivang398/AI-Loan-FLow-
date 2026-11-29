@@ -27,7 +27,7 @@ const EMPTY: AppForm = { name: '', email: '', mobile: '', role: '', experience: 
 
 const CareersInner: React.FC = () => {
   usePageMeta({
-    title: 'Careers at Real Money, Jaipur | Jobs & Channel Partner Programme',
+    title: 'Careers at Real Money, Jaipur — Jobs & Channel Partners',
     description: 'Work with Real Money in Jaipur — loan officers, sales, operations, developers — or join as a channel partner. Apply online with your CV.',
     path: '/careers',
   });

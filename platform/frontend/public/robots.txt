@@ -2,6 +2,8 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+# …except the blog API: Google renders /blog pages with JavaScript and must be able to fetch the posts
+Allow: /api/public/blog
 Disallow: /login
 Disallow: /forgot-password
 Disallow: /reset-password

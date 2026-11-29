@@ -139,7 +139,7 @@ interface Rendered { meta: PageMeta; body: string }
 
 const CAREERS: Rendered = {
   meta: {
-    title: 'Careers at Real Money, Jaipur | Jobs & Channel Partner Programme',
+    title: 'Careers at Real Money, Jaipur — Jobs & Channel Partners',
     description: 'Work with Real Money in Jaipur — loan officers, sales, operations, developers — or join as a channel partner. Apply online with your CV.',
     path: '/careers',
     graph: [breadcrumbs([['Home', '/'], ['Careers', '/careers']])],
@@ -156,7 +156,7 @@ async function blogList(): Promise<Rendered> {
   const items = posts.map(p => `<li style="margin-bottom:18px"><a href="/blog/${esc(p.slug)}" style="color:#0B1E3D;font-weight:600">${esc(p.title)}</a><br>${esc(clip(p.excerpt || plainText(p.content), 200))}</li>`);
   return {
     meta: {
-      title: 'Blog | Personal Loans, Credit Score & CIBIL Guides — Real Money',
+      title: 'Personal Loan & CIBIL Score Guides | Real Money Blog',
       description: 'Plain-language guides on personal loans, credit scores, CIBIL reports and borrowing safely, from the Real Money team in Jaipur.',
       path: '/blog',
       graph: [
@@ -184,7 +184,7 @@ async function blogPost(slug: string): Promise<Rendered> {
   const author = post.authorName || 'Real Money Team';
   return {
     meta: {
-      title: `${post.title} | Real Money Blog`,
+      title: `${post.title} | Real Money`,
       description,
       path,
       type: 'article',

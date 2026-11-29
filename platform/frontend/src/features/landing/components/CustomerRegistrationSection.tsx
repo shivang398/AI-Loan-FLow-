@@ -99,14 +99,19 @@ const lbl: React.CSSProperties = {
 const sel: React.CSSProperties = { ...inp, cursor: 'pointer' };
 
 // ── Field helpers ──────────────────────────────────────────────────────────
-const F = ({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) => (
-  <div style={{ display: 'flex', flexDirection: 'column' }}>
-    <label style={lbl}>
-      {label}{required && <span style={{ color: '#ef4444', marginLeft: 2 }}>*</span>}
-    </label>
-    {children}
-  </div>
-);
+// The whole field is a <label>, so the input / select inside is announced with its name.
+// `group` = the field holds several controls with their own labels → plain wrapper (labels can't nest).
+const F = ({ label, required, group, children }: { label: string; required?: boolean; group?: boolean; children: React.ReactNode }) => {
+  const Wrap = group ? 'div' : 'label';
+  return (
+    <Wrap style={{ display: 'flex', flexDirection: 'column' }}>
+      <span style={lbl}>
+        {label}{required && <span style={{ color: '#ef4444', marginLeft: 2 }}>*</span>}
+      </span>
+      {children}
+    </Wrap>
+  );
+};
 
 const Input = ({
   placeholder, value, onChange, type = 'text', disabled = false, maxLength, inputMode,
@@ -500,7 +505,7 @@ const CustomerRegistrationSection: React.FC = () => {
                     <span style={{ fontSize: 11, fontWeight: 700, color: i === step ? '#0B1E3D' : i < step ? '#C9A04A' : '#94a3b8', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                       {s.title}
                     </span>
-                    <span style={{ fontSize: 10, color: '#cbd5e1', fontWeight: 500 }}>{s.subtitle}</span>
+                    <span style={{ fontSize: 10, color: '#64748b', fontWeight: 500 }}>{s.subtitle}</span>
                   </div>
                 ))}
               </div>
@@ -603,7 +608,7 @@ const CustomerRegistrationSection: React.FC = () => {
                               .map(yr => ({ value: String(yr), label: String(yr) }));
                           })()} />
                         </div>
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>Age must be 21–60 years</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>Age must be 21–60 years</span>
                       </div>
                     </div>
                     <div style={grid2}>
@@ -618,7 +623,7 @@ const CustomerRegistrationSection: React.FC = () => {
                           }}
                           type="tel" inputMode="numeric" maxLength={10}
                         />
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>Must start with 6, 7, 8 or 9</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>Must start with 6, 7, 8 or 9</span>
                       </F>
                       <F label="Alternate Contact">
                         <Input
@@ -631,7 +636,7 @@ const CustomerRegistrationSection: React.FC = () => {
                     </div>
 
                     {/* WhatsApp — same-as-mobile toggle */}
-                    <F label="WhatsApp No.">
+                    <F label="WhatsApp No." group>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <label style={{
                           display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
@@ -673,11 +678,11 @@ const CustomerRegistrationSection: React.FC = () => {
                     <div style={grid2}>
                       <F label="Email Address" required>
                         <Input placeholder="rahul@gmail.com" value={form.email} onChange={set('email')} type="email" />
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>Format: name@domain.com</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>Format: name@domain.com</span>
                       </F>
                       <F label="Official / Company Email" required>
                         <Input placeholder="rahul@company.com" value={form.officialEmail} onChange={set('officialEmail')} type="email" />
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>Format: name@company.com</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>Format: name@company.com</span>
                       </F>
                     </div>
                     <div style={grid2}>
@@ -688,7 +693,7 @@ const CustomerRegistrationSection: React.FC = () => {
                           onChange={v => set('panNumber')(transformPan(v))}
                           maxLength={10}
                         />
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>5 letters · 4 digits · 1 letter (e.g. ABCDE1234F)</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>5 letters · 4 digits · 1 letter (e.g. ABCDE1234F)</span>
                       </F>
                       <F label="Aadhaar Number" required>
                         <Input
@@ -698,7 +703,7 @@ const CustomerRegistrationSection: React.FC = () => {
                           inputMode="numeric"
                           maxLength={14}
                         />
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>12-digit Aadhaar number</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>12-digit Aadhaar number</span>
                       </F>
                     </div>
                   </div>
@@ -817,7 +822,7 @@ const CustomerRegistrationSection: React.FC = () => {
                           <span style={{ fontWeight: 700, color: '#15803d', fontSize: 13 }}>Bank Transfer</span>
                           <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: '#dcfce7', color: '#16a34a', borderRadius: 100, padding: '2px 8px', letterSpacing: '0.05em' }}>REQUIRED</span>
                         </div>
-                        <span style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>Lenders require salary via bank transfer for loan eligibility</span>
+                        <span style={{ fontSize: 10, color: '#64748b', marginTop: 3 }}>Lenders require salary via bank transfer for loan eligibility</span>
                       </F>
                     </div>
                     <F label="Office Address" required>

@@ -1,6 +1,6 @@
 /* Landing page — colours come from features/landing/theme.ts; this file holds only what inline styles can't:
    hover/focus states, animations, responsive grids and show/hide breakpoints. */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap');
+/* Google Fonts are loaded once, early, from index.html (an @import here delayed the first paint) */
 
 html { scroll-behavior: smooth; }
 

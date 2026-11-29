@@ -1,7 +1,7 @@
 import React from 'react';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { EMAIL, PHONE_DISPLAY, PHONE_TEL } from '../contact';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Modal } from 'antd';
 import { RealMoneyLogoWhite } from '../../../shared/components/RealMoneyLogo';
 import { C, SANS } from '../theme';
@@ -28,18 +28,19 @@ const SOCIAL = [
 const head: React.CSSProperties = { fontFamily: SANS, fontSize: 11.5, fontWeight: 600, letterSpacing: '0.26em', textTransform: 'uppercase', color: C.gold, margin: '0 0 16px' };
 const link: React.CSSProperties = { display: 'block', background: 'none', border: 'none', padding: '5px 0', cursor: 'pointer', fontFamily: SANS, fontSize: 14, color: C.onDarkDim, textAlign: 'left', textDecoration: 'none' };
 
-const FootLink: React.FC<{ onClick?: () => void; href?: string; children: React.ReactNode }> = ({ onClick, href, children }) => {
+/** href = another website (new tab); to = a page on this site (a real link search engines follow); onClick = in-page action */
+const FootLink: React.FC<{ onClick?: () => void; href?: string; to?: string; children: React.ReactNode }> = ({ onClick, href, to, children }) => {
   const hover = {
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.color = C.goldLight),
     onMouseLeave: (e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.color = C.onDarkDim),
   };
+  if (to) return <Link to={to} style={link} {...hover}>{children}</Link>;
   return href
     ? <a href={href} target="_blank" rel="noopener noreferrer" style={link} {...hover}>{children}</a>
     : <button onClick={onClick} style={link} {...hover}>{children}</button>;
 };
 
 const Footer: React.FC = () => {
-  const navigate = useNavigate();
   const scrollToId = useGoToSection();
   const showLegal = (title: string) => Modal.info({
     title, okText: 'Close', centered: true, width: 540,
@@ -74,19 +75,19 @@ const Footer: React.FC = () => {
           </div>
 
           <div>
-            <h4 style={head}>Real Money</h4>
+            <h3 style={head}>Real Money</h3>
             <FootLink onClick={() => scrollToId('how-it-works')}>How it works</FootLink>
             <FootLink onClick={() => scrollToId('charter')}>Borrower’s Charter</FootLink>
             <FootLink onClick={() => scrollToId('loans')}>Loans</FootLink>
             <FootLink onClick={() => scrollToId('faq')}>FAQ</FootLink>
             <FootLink href="https://saralvidya.in">Saral Vidya — education loans</FootLink>
             <FootLink onClick={() => scrollToId('partners')}>Become a partner</FootLink>
-            <FootLink onClick={() => navigate('/blog')}>Blog</FootLink>
-            <FootLink onClick={() => navigate('/careers')}>Careers</FootLink>
+            <FootLink to="/blog">Blog</FootLink>
+            <FootLink to="/careers">Careers</FootLink>
           </div>
 
           <div>
-            <h4 style={head}>Legal</h4>
+            <h3 style={head}>Legal</h3>
             {Object.keys(LEGAL_CONTENT).map(t => <FootLink key={t} onClick={() => showLegal(t)}>{t}</FootLink>)}
           </div>
         </div>

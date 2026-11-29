@@ -18,6 +18,7 @@ const FAQ: React.FC = () => (
         )}
         items={FAQ_ITEMS.map(item => ({
           key: item.key,
+          forceRender: true,   // answers are in the page from the start (collapsed) so search engines can read them
           label: (
             <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <span aria-hidden style={{ width: 7, height: 7, background: C.gold, transform: 'rotate(45deg)', flexShrink: 0 }} />
