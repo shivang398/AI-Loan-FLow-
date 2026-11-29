@@ -1,0 +1,243 @@
+import { Router, Request, Response } from 'express';
+import { commsDb } from '../config/prisma';
+
+/**
+ * Server-side page metadata for the public website (technical SEO).
+ *
+ * The site is a single-page app: without this, every URL is served the homepage's <title>, description,
+ * canonical and preview tags, and crawlers / link previews (WhatsApp, LinkedIn, Facebook, X — none run
+ * JavaScript) see the homepage for every blog post. nginx (SSI, see frontend/nginx.conf.template) asks this
+ * router for the right <head> tags and a readable <body> fallback for /blog, /blog/:slug and /careers and
+ * places them into index.html before sending it. React then takes over as usual.
+ *
+ *   GET /public/seo/head/blog/some-post   → <title>, meta description, canonical, Open Graph, JSON-LD
+ *   GET /public/seo/body/blog/some-post   → the article as plain HTML (replaced by React on load)
+ *
+ * Everything from the database is HTML-escaped; JSON-LD has "<" escaped so it can't close the script tag.
+ */
+
+const SITE = 'https://realmoneygroups.in';
+const OG_IMAGE = `${SITE}/og-image.png`;
+const BUSINESS_ID = `${SITE}/#business`;
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const jsonLd = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** Inline Markdown → safe HTML: **bold**, *italic*, [text](link). Input is escaped first. */
+function inline(text: string): string {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) =>
+      /^(https?:\/\/|\/|#|mailto:)/i.test(href.replace(/&amp;/g, '&')) ? `<a href="${href}">${label}</a>` : label);
+}
+
+/**
+ * Small, safe Markdown → HTML for the crawler fallback (headings, lists, quotes, paragraphs, rules).
+ * The page the visitor actually sees is rendered by react-markdown; this only has to be readable and correct.
+ * Body headings start at h2 — the post title is the page's only h1 (same as the React page).
+ */
+export function markdownToHtml(md: string): string {
+  const out: string[] = [];
+  let para: string[] = [];
+  let list: { tag: 'ul' | 'ol'; items: string[] } | null = null;
+  const flushPara = () => { if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; } };
+  const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`); list = null; } };
+
+  for (const raw of md.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trim();
+    let m: RegExpMatchArray | null;
+    if (!line) { flushPara(); flushList(); continue; }
+    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+      flushPara(); flushList();
+      const level = Math.min(4, Math.max(2, m[1].length));
+      out.push(`<h${level}>${inline(m[2].replace(/\s*#+$/, ''))}</h${level}>`);
+    } else if (/^([-*_])(\s*\1){2,}$/.test(line)) {
+      flushPara(); flushList(); out.push('<hr>');
+    } else if ((m = line.match(/^[-*+]\s+(.*)$/)) || (m = line.match(/^\d+[.)]\s+(.*)$/))) {
+      flushPara();
+      const tag = /^\d/.test(line) ? 'ol' : 'ul';
+      if (list && list.tag !== tag) flushList();
+      if (!list) list = { tag, items: [] };
+      list.items.push(m[1]);
+    } else if ((m = line.match(/^>\s?(.*)$/))) {
+      flushPara(); flushList(); out.push(`<blockquote>${inline(m[1])}</blockquote>`);
+    } else if (/^\|.*\|$/.test(line)) {
+      continue;   // tables: shown by the React page only
+    } else {
+      flushList(); para.push(line);
+    }
+  }
+  flushPara(); flushList();
+  return out.join('\n');
+}
+
+const plainText = (md: string) => md
+  .replace(/^#{1,6}\s+/gm, '').replace(/^\s*([-*+]|\d+[.)]|>)\s+/gm, '')
+  .replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1').replace(/\[(.+?)\]\((.+?)\)/g, '$1')
+  .replace(/\s+/g, ' ').trim();
+
+interface PageMeta {
+  title: string;
+  description: string;
+  path: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  published?: Date | null;
+  modified?: Date | null;
+  graph?: unknown[];
+}
+
+function headHtml(m: PageMeta): string {
+  const url = `${SITE}${m.path}`;
+  const tags = [
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.description)}" />`,
+    `<meta name="robots" content="${m.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<meta property="og:type" content="${m.type ?? 'website'}" />`,
+    `<meta property="og:site_name" content="Real Money" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:title" content="${esc(m.title)}" />`,
+    `<meta property="og:description" content="${esc(m.description)}" />`,
+    `<meta property="og:image" content="${OG_IMAGE}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:locale" content="en_IN" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ];
+  if (m.published) tags.push(`<meta property="article:published_time" content="${m.published.toISOString()}" />`);
+  if (m.modified) tags.push(`<meta property="article:modified_time" content="${m.modified.toISOString()}" />`);
+  if (m.graph?.length) tags.push(jsonLd({ '@context': 'https://schema.org', '@graph': m.graph }));
+  return tags.join('\n    ');
+}
+
+const breadcrumbs = (items: Array<[string, string]>) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })),
+});
+
+// Body fallback — styled like the React page so the moment before it loads looks the same
+const WRAP = 'min-height:100vh;margin:0;box-sizing:border-box;background:#FBF8F1;font-family:Inter,Arial,sans-serif;color:#26334B;line-height:1.75';
+const HEADER = 'padding:72px 20px 48px;background:radial-gradient(ellipse 60% 70% at 85% 50%,#13284D 0%,#060D1F 65%)';
+const H1 = 'font-family:Georgia,serif;font-weight:600;font-size:clamp(32px,4.6vw,52px);line-height:1.1;color:rgba(255,248,232,0.92);margin:16px 0 0';
+const EYEBROW = 'font-size:11.5px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:#C9A04A;margin:0';
+const COL = 'max-width:760px;margin:0 auto';
+
+const bodyHtml = (eyebrow: string, title: string, sub: string, inner: string) => `<main style="${WRAP}">
+  <header style="${HEADER}"><div style="${COL}"><p style="${EYEBROW}">${esc(eyebrow)}</p><h1 style="${H1}">${esc(title)}</h1>${sub ? `<p style="color:rgba(255,248,232,0.62);margin:14px 0 0">${sub}</p>` : ''}</div></header>
+  <div style="${COL};padding:40px 20px 56px">${inner}
+    <p style="margin-top:40px"><a href="/" style="color:#9A7426">Real Money home</a> · <a href="/blog" style="color:#9A7426">Blog</a> · <a href="/careers" style="color:#9A7426">Careers</a></p>
+  </div>
+</main>`;
+
+const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+// ── Pages ───────────────────────────────────────────────────────────────────
+interface Rendered { meta: PageMeta; body: string }
+
+const CAREERS: Rendered = {
+  meta: {
+    title: 'Careers at Real Money, Jaipur | Jobs & Channel Partner Programme',
+    description: 'Work with Real Money in Jaipur — loan officers, sales, operations, developers — or join as a channel partner. Apply online with your CV.',
+    path: '/careers',
+    graph: [breadcrumbs([['Home', '/'], ['Careers', '/careers']])],
+  },
+  body: bodyHtml('Careers', 'Careers at Real Money', 'Jaipur, Rajasthan',
+    '<p>Work with Real Money in Jaipur as a loan officer, in sales, operations or technology — or join our channel partner programme. Apply online with your CV.</p>'),
+};
+
+async function blogList(): Promise<Rendered> {
+  const posts = await commsDb.blogPost.findMany({
+    where: { status: 'PUBLISHED' }, orderBy: { publishedAt: 'desc' }, take: 50,
+    select: { slug: true, title: true, excerpt: true, content: true, publishedAt: true },
+  });
+  const items = posts.map(p => `<li style="margin-bottom:18px"><a href="/blog/${esc(p.slug)}" style="color:#0B1E3D;font-weight:600">${esc(p.title)}</a><br>${esc(clip(p.excerpt || plainText(p.content), 200))}</li>`);
+  return {
+    meta: {
+      title: 'Blog | Personal Loans, Credit Score & CIBIL Guides — Real Money',
+      description: 'Plain-language guides on personal loans, credit scores, CIBIL reports and borrowing safely, from the Real Money team in Jaipur.',
+      path: '/blog',
+      graph: [
+        { '@type': 'Blog', '@id': `${SITE}/blog#blog`, url: `${SITE}/blog`, name: 'Real Money blog', inLanguage: 'en-IN', publisher: { '@id': BUSINESS_ID } },
+        breadcrumbs([['Home', '/'], ['Blog', '/blog']]),
+      ],
+    },
+    body: bodyHtml('Real Money blog', 'Guides for smarter borrowing', 'Personal loans, credit scores and CIBIL reports — explained simply.',
+      items.length ? `<ul style="list-style:none;padding:0">${items.join('')}</ul>` : '<p>No posts yet — check back soon.</p>'),
+  };
+}
+
+async function blogPost(slug: string): Promise<Rendered> {
+  const post = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? await commsDb.blogPost.findUnique({ where: { slug } }) : null;
+  if (!post || post.status !== 'PUBLISHED') {
+    return {
+      meta: { title: 'Post not found | Real Money Blog', description: 'This post may have been moved or unpublished.', path: `/blog/${slug}`, noindex: true },
+      body: bodyHtml('Real Money blog', 'Post not found', 'This post may have been moved or unpublished.', '<p><a href="/blog">All posts</a></p>'),
+    };
+  }
+  const path = `/blog/${post.slug}`;
+  const description = clip(post.excerpt || plainText(post.content), 300);
+  const published = post.publishedAt ?? post.createdAt;
+  const words = post.content.split(/\s+/).filter(Boolean).length;
+  const author = post.authorName || 'Real Money Team';
+  return {
+    meta: {
+      title: `${post.title} | Real Money Blog`,
+      description,
+      path,
+      type: 'article',
+      published,
+      modified: post.updatedAt,
+      graph: [
+        {
+          '@type': 'BlogPosting',
+          '@id': `${SITE}${path}#article`,
+          headline: clip(post.title, 110),
+          description,
+          datePublished: published.toISOString(),
+          dateModified: post.updatedAt.toISOString(),
+          author: post.authorName ? { '@type': 'Person', name: author } : { '@type': 'Organization', name: author, '@id': BUSINESS_ID },
+          publisher: { '@id': BUSINESS_ID },
+          image: OG_IMAGE,
+          mainEntityOfPage: `${SITE}${path}`,
+          isPartOf: { '@id': `${SITE}/blog#blog` },
+          inLanguage: 'en-IN',
+          wordCount: words,
+        },
+        breadcrumbs([['Home', '/'], ['Blog', '/blog'], [clip(post.title, 80), path]]),
+      ],
+    },
+    body: bodyHtml('Real Money blog', post.title,
+      `${esc(fmtDate(published))} · ${Math.max(1, Math.round(words / 200))} min read · By ${esc(author)}`,
+      `<article>${markdownToHtml(post.content)}</article>`),
+  };
+}
+
+async function render(path: string): Promise<Rendered | null> {
+  const p = path.replace(/\/+$/, '') || '/';
+  if (p === '/careers') return CAREERS;
+  if (p === '/blog') return blogList();
+  const m = p.match(/^\/blog\/([^/]+)$/);
+  if (m) {
+    let slug = m[1];
+    try { slug = decodeURIComponent(slug); } catch { /* malformed %-escape: treat as an unknown post */ }
+    return blogPost(slug.toLowerCase());
+  }
+  return null;
+}
+
+// ═══ Routes ════════════════════════════════════════════════════════════════
+export const publicSeoRouter = Router();
+
+publicSeoRouter.get(/^\/(head|body)(\/.*)?$/, async (req: Request, res: Response) => {
+  const part = req.params[0] as 'head' | 'body';
+  const page = await render(req.params[1] ?? '/');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  if (!page) { res.status(404).send(''); return; }   // nginx then uses the built-in fallback
+  res.send(part === 'head' ? headHtml(page.meta) : page.body);
+});
+
+export default publicSeoRouter;

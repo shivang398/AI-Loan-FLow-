@@ -28,6 +28,7 @@ import analyticsRoutes from './routes/analytics.routes';
 import reportsRoutes from './routes/reports.routes';
 import careersRoutes from './routes/careers.routes';
 import blogRoutes, { publicBlogRouter } from './routes/blog.routes';
+import { publicSeoRouter } from './routes/seo.routes';
 import callRoutes from './routes/call.routes';
 import creditReportRoutes, { publicCreditReportRouter } from './routes/creditReport.routes';
 import { errorHandler, notFound } from './middleware/error.middleware';
@@ -144,6 +145,8 @@ app.use('/reports', apiLimiter, reportsRoutes);
 app.use('/careers', careersRoutes);
 app.use('/public/blog', apiLimiter, publicBlogRouter);   // website blog, no login
 app.use('/blog', apiLimiter, blogRoutes);                 // ADMIN writes posts
+// Page <head>/<body> for the public site, fetched by nginx (SSI) when serving index.html — never by browsers
+app.use('/public/seo', publicSeoRouter);
 
 // ── Telecalling ───────────────────────────────────────────────────────────────
 app.use('/calls', apiLimiter, callRoutes);

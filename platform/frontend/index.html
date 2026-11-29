@@ -3,13 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Per-page tags. In production nginx (SSI) swaps in the right title, description, canonical, preview tags
+         and JSON-LD for /blog, /blog/<post> and /careers from the backend (backend/src/routes/seo.routes.ts);
+         every other URL gets the homepage tags below. In `vite dev` these SSI comments are ignored. -->
+    <!--# block name="seo_fallback" --><!--# endblock -->
+    <!--# if expr="$seo_path" -->
+    <!--# include virtual="/__seo/head$seo_path" stub="seo_fallback" -->
+    <!--# else -->
     <title>Real Money | Personal Loan Advisor &amp; Free Credit Score Check, Jaipur</title>
     <meta name="description" content="Apply once and compare personal-loan offers from leading banks and NBFCs. Check your credit score free — it does not affect your score. No fee for borrowers." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://realmoneygroups.in/" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0B1E3D" />
-
     <!-- Link previews (WhatsApp, LinkedIn, Facebook, X) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Real Money" />
@@ -21,6 +25,10 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="en_IN" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!--# endif -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0B1E3D" />
 
     <!-- What the business is, for search engines -->
     <script type="application/ld+json">
@@ -59,7 +67,7 @@
   </head>
   <body>
     <!-- Readable before JavaScript runs (crawlers, link previews, slow phones); React replaces it on load. -->
-    <div id="root">
+    <div id="root"><!--# if expr="$seo_path" --><!--# include virtual="/__seo/body$seo_path" stub="seo_fallback" --><!--# else -->
       <!-- Shown for a moment while the app loads (and to crawlers / link previews); styled like the hero so a
            refresh does not flash a plain white page. React replaces it on load. -->
       <main style="min-height:100vh;margin:0;padding:72px 20px 48px;box-sizing:border-box;background:radial-gradient(ellipse 60% 70% at 85% 50%,#13284D 0%,#060D1F 65%);font-family:Inter,Arial,sans-serif;color:rgba(255,248,232,0.62);line-height:1.7">
@@ -80,7 +88,7 @@
           <!--/email_off-->
         </div>
       </main>
-    </div>
+    <!--# endif --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
