@@ -175,7 +175,7 @@ export const RealMoneyLogoWhite: React.FC<{
         <div style={{
           fontSize: 9,
           fontWeight: 600,
-          color: 'rgba(255,255,255,0.30)',
+          color: 'rgba(255,255,255,0.62)',   // readable on navy (was 0.30 — failed contrast)
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
           fontFamily: 'Inter, sans-serif',

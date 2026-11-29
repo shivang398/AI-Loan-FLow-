@@ -88,7 +88,8 @@ http {
         add_header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()" always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         add_header X-Robots-Tag $robots_tag always;   # empty value = header not sent
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' ws: wss:; frame-ancestors 'none';" always;
+        # cloudflareinsights.com = Cloudflare Web Analytics (visitor counts, Core Web Vitals) injected by Cloudflare
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' ws: wss: https://cloudflareinsights.com; frame-ancestors 'none';" always;
 
         # WebSocket — Socket.IO (polling + upgrade)
         location /socket.io/ {

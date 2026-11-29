@@ -45,7 +45,7 @@ const Navbar: React.FC = () => {
         transition: 'background .3s',
       }}>
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: '0 24px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Real Money — back to top" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} title="Back to top" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <RealMoneyLogoWhite markSize={36} fontSize={16} subtitle="Personal Loan Advisory" id="nav-logo" />
           </button>
 
