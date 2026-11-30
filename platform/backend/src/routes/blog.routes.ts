@@ -67,7 +67,8 @@ publicBlogRouter.get('/', async (req: Request, res: Response) => {
 publicBlogRouter.get('/sitemap.xml', async (_req: Request, res: Response) => {
   const posts = await commsDb.blogPost.findMany({ where: { status: 'PUBLISHED' }, select: { slug: true, updatedAt: true }, orderBy: { publishedAt: 'desc' } });
   const urls = [
-    `  <url><loc>${SITE}/blog</loc></url>`,
+    // the blog index changes whenever a post does — its lastmod is the newest post's
+    `  <url><loc>${SITE}/blog</loc>${posts[0] ? `<lastmod>${posts.reduce((a, p) => (p.updatedAt > a ? p.updatedAt : a), posts[0].updatedAt).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
     ...posts.map(p => `  <url><loc>${SITE}/blog/${xmlEscape(p.slug)}</loc><lastmod>${p.updatedAt.toISOString().slice(0, 10)}</lastmod></url>`),
   ];
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
