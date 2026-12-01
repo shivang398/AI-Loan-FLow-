@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Google Tag Manager (GTM-NQZVMDR5). Loaded only when a visit starts on a public page (home, blog,
+         careers) so staff using the portal don't count as website visitors. Page views inside the app
+         (it changes pages without reloading) are tracked by GA4's "page changes based on browser history
+         events" setting, or a GTM "History Change" trigger. -->
+    <script>
+      if (/^\/(blog(\/.*)?|careers\/?)?$/.test(location.pathname)) {
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','GTM-NQZVMDR5');
+      }
+    </script>
+    <!-- End Google Tag Manager -->
     <!-- Per-page tags. In production nginx (SSI) swaps in the right title, description, canonical, preview tags
          and JSON-LD for /blog, /blog/<post> and /careers from the backend (backend/src/routes/seo.routes.ts);
          every other URL gets the homepage tags below. In `vite dev` these SSI comments are ignored. -->
@@ -71,6 +85,9 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
   </head>
   <body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NQZVMDR5" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
     <!-- Readable before JavaScript runs (crawlers, link previews, slow phones); React replaces it on load. -->
     <div id="root"><!--# if expr="$seo_path" --><!--# include virtual="/__seo/body$seo_path" stub="seo_fallback" --><!--# else -->
       <!-- Shown for a moment while the app loads (and to crawlers / link previews); styled like the hero so a
