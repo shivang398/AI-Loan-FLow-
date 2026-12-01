@@ -70,6 +70,9 @@ http {
         ssl_session_cache   shared:SSL:10m;
         ssl_session_timeout 10m;
 
+        # nginx runs behind Apache on an internal port — never put that port (8443) into redirects nginx builds
+        port_in_redirect off;
+
         # One canonical host: www.<domain> → <domain> (otherwise every page exists twice for search engines)
         if ($host = www.${DOMAIN}) {
             return 301 https://${DOMAIN}$request_uri;
@@ -174,7 +177,7 @@ http {
 
         # Common misspelling of the blog address → the real one (permanent, keeps the post)
         location ~ ^/blogs(/.*)?$ {
-            return 301 /blog$1$is_args$args;
+            return 301 https://${DOMAIN}/blog$1$is_args$args;
         }
 
         location / {
