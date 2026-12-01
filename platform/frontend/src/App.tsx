@@ -101,7 +101,8 @@ const LEGACY_REDIRECTS: Record<string, string> = {
 // Smart 404 — authenticated users go to their role home, others go to login
 const SmartRedirect: React.FC = () => {
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
-  if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
+  // Unknown address: visitors go to the website's home page (not the staff login); staff to their dashboard
+  if (!isAuthenticated || !user) return <Navigate to="/" replace />;
   return <Navigate to={ROLE_HOME[user.role] ?? '/dashboard'} replace />;
 };
 

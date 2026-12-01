@@ -172,6 +172,11 @@ http {
             proxy_read_timeout 4s;                         # backend slow/down → page still loads (fallback)
         }
 
+        # Common misspelling of the blog address → the real one (permanent, keeps the post)
+        location ~ ^/blogs(/.*)?$ {
+            return 301 /blog$1$is_args$args;
+        }
+
         location / {
             try_files $uri $uri/ /index.html;
             ssi on;                                        # fills the <!--# ... --> slots in index.html
