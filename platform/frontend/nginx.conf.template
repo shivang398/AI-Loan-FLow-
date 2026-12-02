@@ -36,13 +36,13 @@ http {
     # the backend renders into index.html via SSI — see backend/src/routes/seo.routes.ts. Matched on
     # $request_uri because try_files rewrites $uri to /index.html.
     map $request_uri $seo_path {
-        ~^(/blog(?:/[a-z0-9-]+)?|/careers)/?(?:\?.*)?$  $1;
+        ~^(/blog(?:/[a-z0-9-]+)?|/careers|/apply-now|/credit-score)/?(?:\?.*)?$  $1;
         default  "";
     }
     # Only real public pages may be indexed. The portal and unknown URLs (the app answers those with a
     # redirect page, not a 404) get "X-Robots-Tag: noindex" so they never show up as soft-404s in Google.
     map $request_uri $robots_tag {
-        ~^/(?:blog(?:/[a-z0-9-]+)?/?|careers/?)?(?:\?.*)?$       "";
+        ~^/(?:blog(?:/[a-z0-9-]+)?/?|careers/?|apply-now/?|credit-score/?)?(?:\?.*)?$  "";
         ~^/[\w.-]+\.(?:xml|txt|png|jpg|jpeg|svg|ico|webp)(?:\?.*)?$  "";
         ~^/assets/                                               "";
         default                                                  "noindex";

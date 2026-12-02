@@ -7,7 +7,8 @@ export function useGoToSection() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return useCallback((id: string) => {
-    if (pathname === '/') scrollToId(id);
+    // The section is on this page (home, or a standalone page like /apply-now) → scroll; otherwise go home to it
+    if (pathname === '/' || document.getElementById(id)) scrollToId(id);
     else navigate(`/#${id}`);
   }, [navigate, pathname]);
 }

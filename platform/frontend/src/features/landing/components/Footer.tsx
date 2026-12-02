@@ -82,6 +82,8 @@ const Footer: React.FC = () => {
             <FootLink onClick={() => scrollToId('faq')}>FAQ</FootLink>
             <FootLink href="https://saralvidya.in">Saral Vidya — education loans</FootLink>
             <FootLink onClick={() => scrollToId('partners')}>Become a partner</FootLink>
+            <FootLink to="/apply-now">Apply for a personal loan</FootLink>
+            <FootLink to="/credit-score">Free CIBIL score check</FootLink>
             <FootLink to="/blog">Blog</FootLink>
             <FootLink to="/careers">Careers</FootLink>
           </div>

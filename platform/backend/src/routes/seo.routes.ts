@@ -149,6 +149,31 @@ const CAREERS: Rendered = {
     '<p>Work with Real Money in Jaipur as a loan officer, in sales, operations or technology — or join our channel partner programme. Apply online with your CV.</p>'),
 };
 
+// Standalone landing pages (Google Ads and other campaigns link straight to them)
+const APPLY_NOW: Rendered = {
+  meta: {
+    title: 'Apply for a Personal Loan in Jaipur | Real Money',
+    description: 'Apply once and compare personal loan offers from leading banks and NBFCs. Free for borrowers — a Real Money advisor in Jaipur calls you within 24 hours.',
+    path: '/apply-now',
+    graph: [breadcrumbs([['Home', '/'], ['Apply now', '/apply-now']])],
+  },
+  body: bodyHtml('Personal loans · Jaipur', 'Apply for a personal loan', '',
+    '<ul><li>One application, offers from leading banks and NBFCs</li><li>Free for you — no fee to apply or compare</li><li>An advisor calls you within 24 hours and handles the paperwork</li></ul>'
+    + '<p>Not sure of your score? <a href="/credit-score">Check your CIBIL score free first</a>.</p>'),
+};
+
+const CREDIT_SCORE: Rendered = {
+  meta: {
+    title: 'Check Your CIBIL Score Free | Real Money',
+    description: 'Get your TransUnion CIBIL credit report free in about 2 minutes. A soft check — it does not affect your score. Then compare personal loan offers.',
+    path: '/credit-score',
+    graph: [breadcrumbs([['Home', '/'], ['Free CIBIL score', '/credit-score']])],
+  },
+  body: bodyHtml('Free credit report', 'Check your CIBIL score free', '',
+    '<ul><li>Soft check — it does not lower your credit score</li><li>Your TransUnion CIBIL report as a PDF in about 2 minutes</li><li>Free, no card needed: just your name, mobile and PAN</li></ul>'
+    + '<p>Ready to borrow? <a href="/apply-now">Apply for a personal loan</a>.</p>'),
+};
+
 async function blogList(): Promise<Rendered> {
   const posts = await commsDb.blogPost.findMany({
     where: { status: 'PUBLISHED' }, orderBy: { publishedAt: 'desc' }, take: 50,
@@ -225,6 +250,8 @@ async function blogPost(slug: string): Promise<Rendered> {
 async function render(path: string): Promise<Rendered | null> {
   const p = path.replace(/\/+$/, '') || '/';
   if (p === '/careers') return CAREERS;
+  if (p === '/apply-now') return APPLY_NOW;
+  if (p === '/credit-score') return CREDIT_SCORE;
   if (p === '/blog') return blogList();
   const m = p.match(/^\/blog\/([^/]+)$/);
   if (m) {
