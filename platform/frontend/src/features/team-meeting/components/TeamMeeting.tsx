@@ -195,7 +195,7 @@ const Bubble: React.FC<{ msg: TeamMessage; isMine: boolean; showAvatar: boolean 
 };
 
 const ROLE_MAP: Record<string, UserRole> = {
-  ADMIN: 'ADMIN', RM: 'RM', OPERATIONS: 'OPERATIONS', CONNECTOR: 'CONNECTOR',
+  ADMIN: 'ADMIN', RM: 'RM', OPERATIONS: 'OPERATIONS', CONNECTOR: 'CONNECTOR', PARTNER_MANAGER: 'PARTNER_MANAGER',
 };
 
 const TeamMeeting: React.FC = () => {
@@ -357,6 +357,7 @@ const TeamMeeting: React.FC = () => {
     CONNECTOR:       ['Documents uploaded', 'Client confirmed', 'New lead ready', 'Query resolved'],
     OPERATIONS:      ['Processing now', 'Query raised', 'Approved — disbursing', 'Doc mismatch'],
     ADMIN:           ['Target updated', 'Review Q2', 'Compliance due', 'Good performance'],
+    PARTNER_MANAGER: ['Partner onboarded', 'Payout query', 'Docs pending from partner', 'Good work'],
   };
 
   const onlineCount = myRooms.filter(r => r.isOnline).length;
@@ -659,7 +660,7 @@ const TeamMeeting: React.FC = () => {
             {/* Input area */}
             <div style={{ padding: '10px 12px 12px', background: 'white', borderTop: '1px solid var(--surface-2)' }}>
               <div className="tm-quick-replies" style={{ display: 'flex', gap: 5, marginBottom: 8, flexWrap: 'wrap' }}>
-                {quickReplies[myRole].map(t => (
+                {(quickReplies[myRole] ?? []).map(t => (
                   <button
                     key={t}
                     onClick={() => setInputText(t)}

@@ -24,6 +24,7 @@ const UserManagement = lazyWithReload(() => import('./features/users/components/
 const RegionalDashboard = lazyWithReload(() => import('./features/rm/components/RegionalDashboard'));
 const ConnectorTracker = lazyWithReload(() => import('./features/rm/components/ConnectorTracker'));
 const WorkflowMonitor = lazyWithReload(() => import('./features/rm/components/WorkflowMonitor'));
+const MyTeam = lazyWithReload(() => import('./features/rm/components/MyTeam'));
 const OperationsDashboard = lazyWithReload(() => import('./features/operations/components/OperationsDashboard'));
 const ConnectorDashboard = lazyWithReload(() => import('./features/connector/components/ConnectorDashboard'));
 const EmiCalculator = lazyWithReload(() => import('./features/connector/components/EmiCalculator'));
@@ -184,6 +185,15 @@ const App: React.FC = () => {
                 <Route path="/rm/dashboard"  element={<FeatureErrorBoundary feature="RM Dashboard"><RegionalDashboard /></FeatureErrorBoundary>} />
                 <Route path="/rm/connectors" element={<FeatureErrorBoundary feature="Connector Tracker"><ConnectorTracker /></FeatureErrorBoundary>} />
                 <Route path="/rm/workflow"   element={<FeatureErrorBoundary feature="Workflow Monitor"><WorkflowMonitor /></FeatureErrorBoundary>} />
+                <Route path="/rm/team"       element={<FeatureErrorBoundary feature="My Team"><MyTeam /></FeatureErrorBoundary>} />
+              </Route>
+
+              {/* ── Partner Manager: the same partner screens, for the partners mapped to them ── */}
+              <Route element={<ProtectedRoute allowedRoles={['PARTNER_MANAGER']} />}>
+                <Route path="/pm/dashboard" element={<FeatureErrorBoundary feature="Partner Hub"><RegionalDashboard scope="PARTNER_MANAGER" /></FeatureErrorBoundary>} />
+                <Route path="/pm/partners"  element={<FeatureErrorBoundary feature="My Partners"><ConnectorHub /></FeatureErrorBoundary>} />
+                <Route path="/pm/tracker"   element={<FeatureErrorBoundary feature="Partner Tracker"><ConnectorTracker scope="PARTNER_MANAGER" /></FeatureErrorBoundary>} />
+                <Route path="/pm/workflow"  element={<FeatureErrorBoundary feature="Workflow Monitor"><WorkflowMonitor scope="PARTNER_MANAGER" /></FeatureErrorBoundary>} />
               </Route>
 
               {/* ── Operations ── */}

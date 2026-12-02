@@ -100,10 +100,11 @@ export async function submitEligibility(data: {
   return loanDb.eligibilitySubmission.create({ data: { fullName: data.fullName, mobileNumber: data.mobileNumber, loanAmount: data.loanAmount, loanPurpose: data.loanPurpose, monthlyIncome: data.monthlyIncome, employmentType: data.employmentType, city: data.city, panNumber: data.panNumber, assignedConnectorId: data.assignedConnectorId } });
 }
 
-export async function getEligibilitySubmissions(filters: { status?: string; connectorId?: string; page: number; size: number }) {
+export async function getEligibilitySubmissions(filters: { status?: string; connectorId?: string; connectorIds?: string[]; page: number; size: number }) {
   const where = {
     ...(filters.status && { status: filters.status }),
     ...(filters.connectorId && { assignedConnectorId: filters.connectorId }),
+    ...(filters.connectorIds && { assignedConnectorId: { in: filters.connectorIds } }),
   };
   const [items, total] = await Promise.all([
     loanDb.eligibilitySubmission.findMany({ where, skip: filters.page * filters.size, take: filters.size, orderBy: { submittedAt: 'desc' } }),

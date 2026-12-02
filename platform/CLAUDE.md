@@ -147,13 +147,16 @@ Stateless JWT. Secret from `JWT_SECRET` env var (min 32 chars). Roles encoded as
 
 | Role | Access |
 |---|---|
-| `ADMIN` | Everything (includes the former Partner Manager screens under /partners) |
-| `RM` | Regional dashboard, connector tracking, workflow, routing, commissions |
+| `ADMIN` | Everything, including /partners and setting every reporting line |
+| `RM` | Regional dashboard, connector tracking, workflow (their partners), My Team (`/rm/team`: their Operations staff), routing, commissions |
+| `PARTNER_MANAGER` | `/pm/*`: Partner Hub, My Partners, tracker, workflow — only the partners mapped to them; can onboard (auto-mapped to them), approve, suspend; payout rates read-only |
 | `OPERATIONS` | Ops queue, document review, call queue, WhatsApp inbox & broadcasts |
 | `CONNECTOR` | Own dashboard, loan tools, own earnings — no access to the lead/customer CRM |
 
-Roles were consolidated 8 → 4 in Nov 2026 (`backend/scripts/merge-roles.sql`). Full application reference,
+Roles were consolidated 8 → 4 in Nov 2026 (`backend/scripts/merge-roles.sql`); `PARTNER_MANAGER` was re-added in Dec 2026 as a scoped role. Full application reference,
 API table and deploy runbook: `../reference/CLAUDE.md`.
+
+Reporting lines live in `hierarchy_mapping` (`role` column): `RM` = partner → RM, `PARTNER_MANAGER` = partner → Partner Manager, `TEAM` = Operations staff → RM. Admin sets them on Partners (RM / Partner Manager columns) and User Management ("RM's Team" column); `POST /connectors/:id/assign-manager`, `DELETE /connectors/:id/manager/:role`. `GET /connectors/:id/reportees?role=` filters by line. A Partner Manager's partner scope is enforced server-side (`partnerScopeFor`, `isPartnerManagerOnly`) on `/connectors`, `/commissions/transactions*`, `/eligibility/submissions`. `GET /team/ops` gives an RM's team workload (leads by status, today's calls, callbacks). `PUT /auth/users/:id/role` changes a staff login's role (sessions revoked). Partners are created with `POST /connectors/onboard` (login + profile + mappings in one call).
 
 Public endpoints (no JWT): `POST /auth/login`, `POST /auth/refresh`, `POST /auth/register/partner`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET/POST /messaging/whatsapp/webhook`, `GET /health`, `GET /public/credit-report/consent`, `POST /public/credit-report` (landing-page credit report — no OTP; bounded by `PUBLIC_CREDIT_REPORT_PER_IP` / `PUBLIC_CREDIT_REPORT_DAILY_CAP`, off with `PUBLIC_CREDIT_REPORT_ENABLED=false`), `GET /public/credit-report/:id/pdf?token=` (30-minute signed link). Blog: `GET /public/blog`, `GET /public/blog/:slug`, `GET /public/blog/sitemap.xml` (served as `/sitemap-blog.xml` by nginx); ADMIN writes posts at `/blog` (portal page `/admin/blog`, table `blog_posts` in the communications DB). SEO: `GET /public/seo/head|body/<path>` renders per-page <head> tags (title, canonical, Open Graph, BlogPosting/Breadcrumb JSON-LD) and a crawler-readable body for `/blog`, `/blog/:slug`, `/careers`; nginx includes them into index.html via SSI (`$seo_path` map, internal `/__seo/`). nginx also sends `X-Robots-Tag: noindex` for every non-public URL and 301s `www.` to the apex domain.
 

@@ -11,12 +11,13 @@ export async function createConnector(data: { userId: string; firstName: string;
   return connector;
 }
 
-export async function getConnectors(filters: { status?: string; region?: string; platformRole?: string; page: number; size: number }) {
+export async function getConnectors(filters: { status?: string; region?: string; platformRole?: string; ids?: string[]; page: number; size: number }) {
   const roles = filters.platformRole ? filters.platformRole.split(',').map((r) => r.trim()).filter(Boolean) : undefined;
   const roleFilter = roles && roles.length > 0 ? { platformRole: { in: roles } } : {};
   const where = {
     ...(filters.status && { status: filters.status }),
     ...(filters.region && { region: filters.region }),
+    ...(filters.ids && { id: { in: filters.ids } }),
     ...roleFilter,
   };
   const [items, total] = await Promise.all([
@@ -25,15 +26,21 @@ export async function getConnectors(filters: { status?: string; region?: string;
       include: {
         performance: true,
         // The RM each partner reports to (shown on the Partners page)
-        hierarchies: { where: { role: 'RM' }, include: { manager: { select: { id: true, firstName: true, lastName: true, email: true } } } },
+        hierarchies: { where: { role: { in: ['RM', 'PARTNER_MANAGER', 'TEAM'] } }, include: { manager: { select: { id: true, firstName: true, lastName: true, email: true } } } },
       },
     }),
     salesOpsDb.connector.count({ where }),
   ]);
-  const withRm = items.map(({ hierarchies, ...c }) => {
-    const rm = hierarchies.find((h) => h.manager)?.manager ?? null;
-    return { ...c, assignedRM: rm ? { id: rm.id, name: `${rm.firstName} ${rm.lastName}`.trim(), email: rm.email } : null };
-  });
+  const managerOf = (hs: typeof items[number]['hierarchies'], role: string) => {
+    const m = hs.find((h) => h.role === role && h.manager)?.manager;
+    return m ? { id: m.id, name: `${m.firstName} ${m.lastName}`.trim(), email: m.email } : null;
+  };
+  const withRm = items.map(({ hierarchies, ...c }) => ({
+    ...c,
+    // A partner's RM / Partner Manager; for Ops staff, the RM whose team they are in
+    assignedRM: managerOf(hierarchies, c.platformRole === 'OPERATIONS' ? 'TEAM' : 'RM'),
+    assignedPM: managerOf(hierarchies, 'PARTNER_MANAGER'),
+  }));
   return { items: withRm, total, page: filters.page, size: filters.size };
 }
 
@@ -99,8 +106,12 @@ export async function getFoirAssessments(userId?: string) {
 }
 
 // ── Commissions ───────────────────────────────────────────────────────────────
-export async function getCommissionTransactions(filters: { connectorId?: string; status?: string; page: number; size: number }) {
-  const where = { ...(filters.connectorId && { connectorId: filters.connectorId }), ...(filters.status && { status: filters.status }) };
+export async function getCommissionTransactions(filters: { connectorId?: string; connectorIds?: string[]; status?: string; page: number; size: number }) {
+  const where = {
+    ...(filters.connectorId && { connectorId: filters.connectorId }),
+    ...(filters.connectorIds && { connectorId: { in: filters.connectorIds } }),
+    ...(filters.status && { status: filters.status }),
+  };
   const [items, total] = await Promise.all([
     salesOpsDb.commissionTransaction.findMany({ where, skip: filters.page * filters.size, take: filters.size, orderBy: { createdAt: 'desc' } }),
     salesOpsDb.commissionTransaction.count({ where }),
@@ -129,10 +140,38 @@ export async function createPayoutSlab(data: { connectorId?: string; bankName: s
 }
 
 // ── Routing ───────────────────────────────────────────────────────────────────
-export async function getReportees(managerId: string) {
+/**
+ * Reporting lines in hierarchy_mapping, by `role`:
+ *   RM              a channel partner → their RM
+ *   PARTNER_MANAGER a channel partner → their Partner Manager
+ *   TEAM            an Operations staff member → the RM whose internal team they are in
+ */
+export const MAPPING_ROLES = ['RM', 'PARTNER_MANAGER', 'TEAM'] as const;
+
+export async function getReportees(managerId: string, role?: string) {
   // The RM pages read each item as { connector, role, assignedAt } — return the mappings, not bare connectors
-  const mappings = await salesOpsDb.hierarchyMapping.findMany({ where: { managerId }, include: { connector: { include: { performance: true } } } });
+  const mappings = await salesOpsDb.hierarchyMapping.findMany({ where: { managerId, ...(role && { role }) }, include: { connector: { include: { performance: true } } } });
   return mappings.filter((m) => m.connector);
+}
+
+/** Connector ids of the partners mapped to this manager under `role`. */
+export async function reporteeIds(managerId: string, role: string) {
+  const rows = await salesOpsDb.hierarchyMapping.findMany({ where: { managerId, role }, select: { connectorId: true } });
+  return rows.map((r) => r.connectorId).filter((x): x is string => !!x);
+}
+
+/**
+ * For a Partner Manager login (and no staff role): the connector ids of their partners.
+ * Returns undefined for anyone else, meaning "no Partner Manager restriction".
+ */
+export async function partnerScopeFor(user: { id: string; roles: string[] }): Promise<string[] | undefined> {
+  if (!user.roles.includes('PARTNER_MANAGER') || user.roles.some((r) => ['ADMIN', 'RM', 'OPERATIONS'].includes(r))) return undefined;
+  const me = await salesOpsDb.connector.findUnique({ where: { userId: user.id }, select: { id: true } });
+  return me ? reporteeIds(me.id, 'PARTNER_MANAGER') : [];
+}
+
+export async function removeManager(connectorId: string, role: string) {
+  await salesOpsDb.hierarchyMapping.deleteMany({ where: { connectorId, role } });
 }
 
 export async function getConnectorStats(connectorId: string) {

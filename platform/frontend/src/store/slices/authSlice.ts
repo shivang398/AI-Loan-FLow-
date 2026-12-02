@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-export type UserRole = 'ADMIN' | 'RM' | 'OPERATIONS' | 'CONNECTOR';
+export type UserRole = 'ADMIN' | 'RM' | 'OPERATIONS' | 'CONNECTOR' | 'PARTNER_MANAGER';
 
 /** Landing page for each role after sign-in */
 export const ROLE_HOME: Record<UserRole, string> = {
@@ -8,6 +8,7 @@ export const ROLE_HOME: Record<UserRole, string> = {
   RM:         '/rm/dashboard',
   OPERATIONS: '/ops/dashboard',
   CONNECTOR:  '/connector/dashboard',
+  PARTNER_MANAGER: '/pm/dashboard',
 };
 
 interface User {

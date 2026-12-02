@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-export type UserRole = 'ADMIN' | 'RM' | 'OPERATIONS' | 'CONNECTOR';
+export type UserRole = 'ADMIN' | 'RM' | 'OPERATIONS' | 'CONNECTOR' | 'PARTNER_MANAGER';
 export type WSConnectionStatus = 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'DISCONNECTED' | 'SIMULATED';
 
 export interface RoomParticipant {
@@ -56,6 +56,7 @@ const ROLE_COLOR: Record<UserRole, string> = {
   RM:              '#3b82f6',
   OPERATIONS:      '#f59e0b',
   CONNECTOR:       '#10b981',
+  PARTNER_MANAGER: '#7c3aed',
 };
 
 export function buildParticipant(id: string, name: string, role: UserRole): RoomParticipant {

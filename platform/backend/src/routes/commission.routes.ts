@@ -60,10 +60,11 @@ router.put('/slabs/:id', requireRoles('ADMIN'), async (req: Request, res: Respon
 });
 
 // ── Commission Transactions ───────────────────────────────────────────────────
-router.get('/transactions', requireRoles('ADMIN', 'RM'), async (req: Request, res: Response) => {
+router.get('/transactions', requireRoles('ADMIN', 'RM', 'PARTNER_MANAGER'), async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string ?? '0');
   const size = parseInt(req.query.size as string ?? '20');
-  res.json(ok('Transactions fetched', await salesOpsService.getCommissionTransactions({ connectorId: req.query.connectorId as string, status: req.query.status as string, page, size })));
+  const connectorIds = await salesOpsService.partnerScopeFor(req.user!);   // Partner Manager: own partners only
+  res.json(ok('Transactions fetched', await salesOpsService.getCommissionTransactions({ connectorId: req.query.connectorId as string, connectorIds, status: req.query.status as string, page, size })));
 });
 
 router.post('/transactions', requireRoles('ADMIN', 'RM'), async (req: Request, res: Response) => {
@@ -72,7 +73,9 @@ router.post('/transactions', requireRoles('ADMIN', 'RM'), async (req: Request, r
   res.status(201).json(ok('Commission created', await salesOpsService.createCommissionTransaction(body.data)));
 });
 
-router.get('/transactions/connector/:connectorId', requireRoles('ADMIN', 'RM', 'CONNECTOR'), async (req: Request, res: Response) => {
+router.get('/transactions/connector/:connectorId', requireRoles('ADMIN', 'RM', 'CONNECTOR', 'PARTNER_MANAGER'), async (req: Request, res: Response) => {
+  const scope = await salesOpsService.partnerScopeFor(req.user!);
+  if (scope && !scope.includes(req.params.connectorId)) { res.status(403).json(fail('This partner is not in your team')); return; }
   const page = parseInt(req.query.page as string ?? '0');
   const size = parseInt(req.query.size as string ?? '20');
   res.json(ok('Transactions fetched', await salesOpsService.getCommissionTransactions({ connectorId: req.params.connectorId, status: req.query.status as string, page, size })));

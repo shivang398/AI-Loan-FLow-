@@ -39,11 +39,13 @@ interface Props {
   onClose: () => void;
   onChangeTab: (tab: string) => void;
   onSavePartnerPayout: (values: any) => void;
+  /** Payout rates are set by the admin; a Partner Manager sees them read-only */
+  canEditPayouts?: boolean;
 }
 
 const PartnerProfileDrawer: React.FC<Props> = ({
   open, partner, drawerTab, loading, slabs, chartData,
-  payoutForm, onClose, onChangeTab, onSavePartnerPayout,
+  payoutForm, onClose, onChangeTab, onSavePartnerPayout, canEditPayouts = true,
 }) => {
   if (!partner) return null;
 
@@ -194,7 +196,7 @@ const PartnerProfileDrawer: React.FC<Props> = ({
                       ))}
                     </div>
                   )}
-                  <div className="pro-card" style={{ padding: '20px 24px' }}>
+                  {canEditPayouts && <div className="pro-card" style={{ padding: '20px 24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
                       <Percent size={18} color="#6366f1" />
                       <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: 15 }}>Add Payout Rate</span>
@@ -230,7 +232,7 @@ const PartnerProfileDrawer: React.FC<Props> = ({
                         </Button>
                       </Form.Item>
                     </Form>
-                  </div>
+                  </div>}
                 </div>
               ),
             },

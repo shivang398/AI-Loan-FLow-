@@ -99,6 +99,10 @@ const DashboardLayout: React.FC = () => {
     { key: '/ops/dashboard',       icon: <ClipboardList size={16} />,   label: 'Ops Queue',         roles: ['OPERATIONS'] },
     { key: '/credit-leads',        icon: <Gauge size={16} />,           label: 'Credit Leads',      roles: ['ADMIN', 'OPERATIONS'] },
     { key: '/connector/dashboard', icon: <LayoutDashboard size={16} />, label: 'Overview',          roles: ['CONNECTOR'] },
+    { key: '/pm/dashboard',        icon: <LayoutDashboard size={16} />, label: 'Partner Hub',       roles: ['PARTNER_MANAGER'] },
+    { key: '/pm/partners',         icon: <Network size={16} />,         label: 'My Partners',       roles: ['PARTNER_MANAGER'] },
+    { key: '/pm/tracker',          icon: <Users size={16} />,           label: 'Partner Tracker',   roles: ['PARTNER_MANAGER'] },
+    { key: '/pm/workflow',         icon: <ClipboardList size={16} />,   label: 'Workflow Monitor',  roles: ['PARTNER_MANAGER'] },
 
     { key: '/admin/users',         icon: <Users size={16} />,           label: 'User Management',   roles: ['ADMIN'] },
     { key: '/ops/dashboard',       icon: <ClipboardList size={16} />,   label: 'Website Leads',     roles: ['ADMIN'] },
@@ -108,6 +112,7 @@ const DashboardLayout: React.FC = () => {
     { key: '/credit-report',       icon: <FileSearch size={16} />,      label: 'Credit Report',     roles: ['ADMIN', 'RM', 'OPERATIONS', 'CONNECTOR'] },
     { key: '/rm/connectors',       icon: <Users size={16} />,           label: 'Connector Tracker', roles: ['RM'] },
     { key: '/rm/workflow',         icon: <ClipboardList size={16} />,   label: 'Workflow Monitor',  roles: ['RM'] },
+    { key: '/rm/team',             icon: <UsersRound size={16} />,      label: 'My Team',           roles: ['RM'] },
     { key: '/tools',               icon: <Calculator size={16} />,      label: 'Loan Tools',        roles: ['CONNECTOR'] },
     { key: '/connector/earnings',  icon: <Wallet size={16} />,          label: 'My Earnings',       roles: ['CONNECTOR'] },
 
@@ -135,7 +140,7 @@ const DashboardLayout: React.FC = () => {
   };
 
   const initials     = user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD';
-  const displayRole  = user?.role || 'ADMIN';
+  const displayRole  = (user?.role || 'ADMIN').replace('_', ' ');
   const displayName  = user?.email?.split('@')[0] || 'Admin';
 
   /* ── Sidebar content ─────────────────────────────────────────── */

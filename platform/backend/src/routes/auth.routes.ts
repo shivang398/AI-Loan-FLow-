@@ -91,6 +91,15 @@ router.put('/users/:id/status', authenticate, requireRoles('ADMIN'), async (req:
   res.json(ok('User status updated', 'SUCCESS'));
 });
 
+// PUT /auth/users/:id/role — change a staff member's login role (they sign in again to get it)
+router.put('/users/:id/role', authenticate, requireRoles('ADMIN'), async (req: Request, res: Response) => {
+  const { role } = req.body;
+  if (typeof role !== 'string' || !role) { res.status(400).json(fail('role is required')); return; }
+  if (req.params.id === req.user!.id) { res.status(400).json(fail('You cannot change your own role')); return; }
+  await authService.updateUserRole(req.params.id, role);
+  res.json(ok('User role updated', 'SUCCESS'));
+});
+
 router.post('/forgot-password', authLimiter, async (req: Request, res: Response) => {
   const { email } = req.body;
   if (!email) { res.status(400).json(fail('email is required')); return; }

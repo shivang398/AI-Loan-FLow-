@@ -37,7 +37,8 @@ const fmt = (n: number) =>
 const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
 
 /* ── component ───────────────────────────────────────────────────────────── */
-const WorkflowMonitor: React.FC = () => {
+/** scope: whose partners — the RM's (role RM) or a Partner Manager's (role PARTNER_MANAGER) */
+const WorkflowMonitor: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ scope = 'RM' }) => {
   const [_rmProfile, setRmProfile] = useState<Connector | null>(null);
   const [reportees,    setReportees]    = useState<HierarchyMapping[]>([]);
   const [submissions,  setSubmissions]  = useState<Submission[]>([]);
@@ -57,7 +58,7 @@ const WorkflowMonitor: React.FC = () => {
       setRmProfile(me);
 
       const [repRes, subRes] = await Promise.all([
-        apiClient.get(`/connectors/${me.id}/reportees`),
+        apiClient.get(`/connectors/${me.id}/reportees`, { params: { role: scope } }),
         apiClient.get('/eligibility/submissions'),
       ]);
 
@@ -73,7 +74,7 @@ const WorkflowMonitor: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => { load(); }, [load]);
 

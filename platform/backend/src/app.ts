@@ -30,6 +30,7 @@ import careersRoutes from './routes/careers.routes';
 import blogRoutes, { publicBlogRouter } from './routes/blog.routes';
 import { publicSeoRouter } from './routes/seo.routes';
 import callRoutes from './routes/call.routes';
+import teamRoutes from './routes/team.routes';
 import creditReportRoutes, { publicCreditReportRouter } from './routes/creditReport.routes';
 import { errorHandler, notFound } from './middleware/error.middleware';
 
@@ -150,6 +151,7 @@ app.use('/public/seo', publicSeoRouter);
 
 // ── Telecalling ───────────────────────────────────────────────────────────────
 app.use('/calls', apiLimiter, callRoutes);
+app.use('/team', apiLimiter, teamRoutes);       // RM: their Operations team
 
 // ── Error handling ────────────────────────────────────────────────────────────
 app.use(notFound);

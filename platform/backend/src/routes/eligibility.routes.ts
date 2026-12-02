@@ -46,13 +46,14 @@ router.post('/submit', async (req: Request, res: Response) => {
   res.status(201).json(ok('Eligibility submitted', await loanService.submitEligibility({ ...req.body, assignedConnectorId: ownConnectorId })));
 });
 
-router.get('/submissions', requireRoles('ADMIN', 'RM', 'OPERATIONS', 'CONNECTOR'), async (req: Request, res: Response) => {
+router.get('/submissions', requireRoles('ADMIN', 'RM', 'OPERATIONS', 'CONNECTOR', 'PARTNER_MANAGER'), async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string ?? '0');
   const size = parseInt(req.query.size as string ?? '20');
-  // Staff see every submission; a channel partner sees only their own
+  // Staff see every submission; a Partner Manager their partners'; a channel partner only their own
   const isStaff = req.user!.roles.some(r => ['ADMIN', 'RM', 'OPERATIONS'].includes(r));
-  const connectorId = isStaff ? undefined : (await connectorIdOf(req)) ?? 'none';
-  res.json(ok('Submissions fetched', await loanService.getEligibilitySubmissions({ status: req.query.status as string, connectorId, page, size })));
+  const connectorIds = isStaff ? undefined : await salesOpsService.partnerScopeFor(req.user!);
+  const connectorId = isStaff || connectorIds ? undefined : (await connectorIdOf(req)) ?? 'none';
+  res.json(ok('Submissions fetched', await loanService.getEligibilitySubmissions({ status: req.query.status as string, connectorId, connectorIds, page, size })));
 });
 
 router.put('/submissions/:id/status', requireRoles('ADMIN', 'RM', 'OPERATIONS'), async (req: Request, res: Response) => {

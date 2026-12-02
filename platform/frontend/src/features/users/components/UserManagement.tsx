@@ -20,9 +20,10 @@ const DEPT_MAP: Record<string, string> = {
   ADMIN: 'Executive',
   RM: 'Sales & Growth',
   OPERATIONS: 'Credit Ops',
+  PARTNER_MANAGER: 'Partner Management',
 };
 
-const STAFF_ROLES = ['ADMIN', 'RM', 'OPERATIONS'];
+const STAFF_ROLES = ['ADMIN', 'RM', 'OPERATIONS', 'PARTNER_MANAGER'];
 
 function connectorToRow(c: any) {
   const fullName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.firstName || 'Unknown';
@@ -40,6 +41,8 @@ function connectorToRow(c: any) {
     joinDate: c.createdAt ? new Date(c.createdAt).toISOString().split('T')[0] : '—',
     initials: fullName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').toUpperCase().substring(0, 2),
     color: ROLE_COLORS[role] || '#6366f1',
+    // Operations staff: the RM whose team they are in
+    teamRm: c.assignedRM || null,
   };
 }
 
@@ -140,6 +143,7 @@ const UserManagement: React.FC = () => {
           'ADMIN': { bg: '#eff6ff', text: '#2563eb' },
           'RM': { bg: '#f0fdf4', text: '#16a34a' },
           'OPERATIONS': { bg: '#fefce8', text: '#a16207' },
+          'PARTNER_MANAGER': { bg: '#f5f3ff', text: '#7c3aed' },
         };
         const style = roleStyles[params.value] || { bg: '#f1f5f9', text: '#475569' };
         return (
@@ -147,8 +151,43 @@ const UserManagement: React.FC = () => {
             backgroundColor: style.bg, color: style.text, border: 'none',
             borderRadius: 100, padding: '2px 10px', fontWeight: 700, fontSize: 10
           }}>
-            {params.value}
+            {String(params.value).replace('_', ' ')}
           </Tag>
+        );
+      }
+    },
+    {
+      field: 'teamRm',
+      headerName: "RM's Team",
+      flex: 1.6,
+      minWidth: 180,
+      cellRenderer: (params: any) => {
+        // Only Operations staff sit in an RM's internal team
+        if (params.data.role !== 'OPERATIONS') return <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>;
+        const rms = staffData.filter(s => s.role === 'RM');
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+            <Select
+              size="small"
+              style={{ width: '100%' }}
+              allowClear
+              placeholder={<span style={{ color: '#DC2626' }}>No RM</span>}
+              value={params.value?.id}
+              onChange={async (rmId: string | undefined) => {
+                try {
+                  if (rmId) await apiClient.post(`/connectors/${params.data.id}/assign-manager`, { managerId: rmId, role: 'TEAM' });
+                  else await apiClient.delete(`/connectors/${params.data.id}/manager/TEAM`);
+                  const rm = rms.find(r => r.id === rmId);
+                  message.success(rm ? `${params.data.name} is now in ${rm.name}'s team` : `${params.data.name} removed from the RM's team`);
+                  fetchStaff();
+                } catch (err: any) {
+                  message.error(err.response?.data?.message || 'Could not change the team');
+                }
+              }}
+              options={rms.map(r => ({ value: r.id, label: r.name }))}
+              popupMatchSelectWidth={false}
+            />
+          </div>
         );
       }
     },
@@ -238,7 +277,7 @@ const UserManagement: React.FC = () => {
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [fetchStaff]);
+  ], [fetchStaff, staffData, message]);
 
   const splitName = (fullName: string) => {
     const parts = fullName.trim().split(/\s+/);
@@ -260,6 +299,11 @@ const UserManagement: React.FC = () => {
           platformRole: values.role,
           email: editingStaff.email,
         });
+        // The login's role decides which screens they get; the profile above is the staff directory
+        if (values.role !== editingStaff.role && editingStaff.userId) {
+          await apiClient.put(`/auth/users/${editingStaff.userId}/role`, { role: values.role });
+          message.info(`${values.name} must sign in again to get the ${values.role.replace('_', ' ')} screens`);
+        }
         message.success(`Employee ${values.name} updated successfully`);
       } else {
         // Step 1: Try to register auth account; on 409 recover existing userId
@@ -498,6 +542,7 @@ const UserManagement: React.FC = () => {
                 >
                   <Option value="RM">Relationship Manager</Option>
                   <Option value="OPERATIONS">Operations User</Option>
+                  <Option value="PARTNER_MANAGER">Partner Manager</Option>
                   <Option value="ADMIN">Admin</Option>
                 </Select>
               </Form.Item>

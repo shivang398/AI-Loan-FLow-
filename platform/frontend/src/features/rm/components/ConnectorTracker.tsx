@@ -32,7 +32,8 @@ const fmt = (n: number) =>
   `₹${n.toLocaleString('en-IN')}`;
 
 /* ── component ───────────────────────────────────────────────────────────── */
-const ConnectorTracker: React.FC = () => {
+/** scope: whose partners — the RM's (role RM) or a Partner Manager's (role PARTNER_MANAGER) */
+const ConnectorTracker: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ scope = 'RM' }) => {
   const [rmProfile,    setRmProfile]   = useState<Connector | null>(null);
   const [rows,         setRows]        = useState<ConnectorRow[]>([]);
   const [filtered,     setFiltered]    = useState<ConnectorRow[]>([]);
@@ -52,7 +53,7 @@ const ConnectorTracker: React.FC = () => {
       setRmProfile(me);
 
       const [repRes, subRes, txRes] = await Promise.all([
-        apiClient.get(`/connectors/${me.id}/reportees`),
+        apiClient.get(`/connectors/${me.id}/reportees`, { params: { role: scope } }),
         apiClient.get('/eligibility/submissions'),
         apiClient.get('/commissions/transactions'),
       ]);
@@ -86,7 +87,7 @@ const ConnectorTracker: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => { load(); }, [load]);
 

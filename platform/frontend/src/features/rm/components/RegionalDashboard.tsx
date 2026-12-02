@@ -35,7 +35,8 @@ const fmt = (n: number) =>
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ef4444'];
 
 /* ── component ───────────────────────────────────────────────────────────── */
-const RegionalDashboard: React.FC = () => {
+/** scope: whose partners — the RM's (role RM) or a Partner Manager's (role PARTNER_MANAGER) */
+const RegionalDashboard: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ scope = 'RM' }) => {
   const user = useSelector((s: RootState) => s.auth.user);
 
   const [rmProfile,   setRmProfile]   = useState<Connector | null>(null);
@@ -53,7 +54,7 @@ const RegionalDashboard: React.FC = () => {
       setRmProfile(me);
 
       const [repRes, subRes, txRes] = await Promise.all([
-        apiClient.get(`/connectors/${me.id}/reportees`),
+        apiClient.get(`/connectors/${me.id}/reportees`, { params: { role: scope } }),
         apiClient.get('/eligibility/submissions'),
         apiClient.get('/commissions/transactions'),
       ]);
@@ -75,7 +76,7 @@ const RegionalDashboard: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -235,7 +236,7 @@ const RegionalDashboard: React.FC = () => {
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e' }} />
               <span style={{ fontSize: 11, fontWeight: 600, color: '#16a34a' }}>Live</span>
             </div>
-            <h1 style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>Regional Performance Hub</h1>
+            <h1 style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>{scope === 'PARTNER_MANAGER' ? 'Partner Hub' : 'Regional Performance Hub'}</h1>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '3px 0 0' }}>
               {rmProfile ? `${rmProfile.firstName} ${rmProfile.lastName}` : user?.email} · {teamConnectors.length} Connector{teamConnectors.length !== 1 ? 's' : ''} in Team
             </p>

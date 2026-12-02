@@ -20,7 +20,7 @@ export async function registerUser(email: string, password: string, roleName: st
   if (existingUser) throw Object.assign(new Error('Email already registered'), { status: 409 });
 
   // Upsert role so valid platform roles are auto-created on first use
-  const VALID_ROLES = ['ADMIN', 'RM', 'CONNECTOR', 'OPERATIONS'];
+  const VALID_ROLES = ['ADMIN', 'RM', 'CONNECTOR', 'OPERATIONS', 'PARTNER_MANAGER'];
   if (!VALID_ROLES.includes(roleName))
     throw Object.assign(new Error(`Invalid role: ${roleName}`), { status: 400 });
   const role = await authDb.role.upsert({
@@ -134,6 +134,20 @@ export async function lookupUserByEmail(email: string) {
   });
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
   return { id: user.id, email: user.email, role: user.userRoles[0]?.role.name ?? '', status: user.status };
+}
+
+/** Replace a staff login's role (one role per user). Their sessions are revoked so the new role applies at next sign-in. */
+export async function updateUserRole(userId: string, roleName: string) {
+  const VALID_ROLES = ['ADMIN', 'RM', 'OPERATIONS', 'PARTNER_MANAGER'];
+  if (!VALID_ROLES.includes(roleName)) throw Object.assign(new Error(`Invalid role: ${roleName}`), { status: 400 });
+  const user = await authDb.user.findUnique({ where: { id: userId } });
+  if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
+  const role = await authDb.role.upsert({ where: { name: roleName }, update: {}, create: { id: uuidv4(), name: roleName } });
+  await authDb.$transaction([
+    authDb.userRole.deleteMany({ where: { userId } }),
+    authDb.userRole.create({ data: { userId, roleId: role.id } }),
+    authDb.refreshToken.updateMany({ where: { userId, revoked: false }, data: { revoked: true, updatedAt: new Date() } }),
+  ]);
 }
 
 export async function updateUserStatus(userId: string, status: string) {

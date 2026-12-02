@@ -12,6 +12,8 @@ import {
   Banknote, TrendingUp, Percent, Save, Edit2, MapPin,
 } from 'lucide-react';
 import PartnerProfileDrawer from './PartnerProfileDrawer';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../../store';
 import apiClient from '../../../shared/services/apiClient';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
@@ -43,6 +45,9 @@ const ConnectorHub: React.FC = () => {
   const { message } = App.useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rms, setRms] = useState<any[]>([]);
+  const [pms, setPms] = useState<any[]>([]);
+  // A Partner Manager sees only their own partners (the server scopes the list); RM / PM mapping and payout rates stay with the admin
+  const isAdmin = useSelector((s: RootState) => s.auth.user?.role) === 'ADMIN';
   const [loading, setLoading] = useState(false);
   const [connectorsLoading, setConnectorsLoading] = useState(false);
   const [form] = Form.useForm();
@@ -65,8 +70,12 @@ const ConnectorHub: React.FC = () => {
 
   const fetchRMs = async () => {
     try {
-      const response = await apiClient.get('/connectors?roles=RM');
+      const [response, pmRes] = await Promise.all([
+        apiClient.get('/connectors?roles=RM'),
+        apiClient.get('/connectors?roles=PARTNER_MANAGER').catch(() => null),
+      ]);
       setRms(response.data?.data?.items ?? response.data?.data ?? []);
+      setPms(pmRes?.data?.data?.items ?? []);
     } catch (err) {
       console.error('Failed to fetch RMs', err);
     }
@@ -89,6 +98,7 @@ const ConnectorHub: React.FC = () => {
         status: c.status || 'ACTIVE',
         createdAt: c.createdAt,
         assignedRM: c.assignedRM || null,
+        assignedPM: c.assignedPM || null,
       })));
     } catch (err) {
       console.error('Failed to fetch connectors', err);
@@ -134,15 +144,48 @@ const ConnectorHub: React.FC = () => {
   };
 
   /** Put a partner in an RM's team (replaces any earlier RM). */
-  const assignRm = async (partner: any, rmId: string) => {
+  const assignRm = async (partner: any, rmId: string | undefined, role: 'RM' | 'PARTNER_MANAGER' = 'RM') => {
     try {
-      await apiClient.post(`/connectors/${partner.id}/assign-manager`, { managerId: rmId, role: 'RM' });
-      const rm = rms.find((r: any) => r.id === rmId);
-      message.success(`${partner.name || 'Partner'} is now in ${rm ? `${rm.firstName} ${rm.lastName}`.trim() : 'the RM'}'s team`);
+      if (!rmId) {
+        await apiClient.delete(`/connectors/${partner.id}/manager/${role}`);
+        message.success(`${partner.name || 'Partner'} removed from the ${role === 'RM' ? 'RM' : 'Partner Manager'}'s team`);
+        fetchConnectors();
+        return;
+      }
+      await apiClient.post(`/connectors/${partner.id}/assign-manager`, { managerId: rmId, role });
+      const rm = (role === 'RM' ? rms : pms).find((r: any) => r.id === rmId);
+      const who = rm ? `${rm.firstName} ${rm.lastName}`.trim() : (role === 'RM' ? 'the RM' : 'the Partner Manager');
+      message.success(`${partner.name || 'Partner'} is now in ${who}'s team`);
       fetchConnectors();
     } catch (err: any) {
       message.error(err.response?.data?.message || 'Could not assign the RM');
     }
+  };
+
+  /** Admin picks (or clears) the RM / Partner Manager; others just see the name. */
+  const managerCell = (params: any, role: 'RM' | 'PARTNER_MANAGER') => {
+    const list = role === 'RM' ? rms : pms;
+    if (!isAdmin) {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', height: '100%', fontSize: 12 }}>
+          {params.value?.name || <span style={{ color: 'var(--text-muted)' }}>Not assigned</span>}
+        </div>
+      );
+    }
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', height: '100%' }} onClick={e => e.stopPropagation()}>
+        <Select
+          size="small"
+          style={{ width: '100%' }}
+          allowClear
+          placeholder={<span style={{ color: '#DC2626' }}>Not assigned</span>}
+          value={params.value?.id}
+          onChange={(id: string | undefined) => assignRm(params.data, id, role)}
+          options={list.map((r: any) => ({ value: r.id, label: `${r.firstName || ''} ${r.lastName || ''}`.trim() || r.email }))}
+          popupMatchSelectWidth={false}
+        />
+      </div>
+    );
   };
 
   /* ─── Column definitions ─── */
@@ -178,20 +221,15 @@ const ConnectorHub: React.FC = () => {
       headerName: 'RM',
       flex: 1.6,
       minWidth: 180,
-      cellRenderer: (params: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
-          <Select
-            size="small"
-            style={{ width: '100%' }}
-            placeholder={<span style={{ color: '#DC2626' }}>Not assigned</span>}
-            value={params.value?.id}
-            onChange={(rmId: string) => assignRm(params.data, rmId)}
-            options={rms.map((r: any) => ({ value: r.id, label: `${r.firstName || ''} ${r.lastName || ''}`.trim() || r.email }))}
-            popupMatchSelectWidth={false}
-          />
-        </div>
-      ),
+      cellRenderer: (params: any) => managerCell(params, 'RM'),
     },
+    ...(isAdmin ? [{
+      field: 'assignedPM',
+      headerName: 'Partner Manager',
+      flex: 1.6,
+      minWidth: 180,
+      cellRenderer: (params: any) => managerCell(params, 'PARTNER_MANAGER'),
+    }] : []),
     {
       field: 'status',
       headerName: 'Status',
@@ -210,10 +248,8 @@ const ConnectorHub: React.FC = () => {
       cellRenderer: (params: any) => {
         const handleStatusChange = async (newStatus: string) => {
           try {
+            // The server updates the partner's login status too
             await apiClient.put(`/connectors/${params.data.id}/status`, { status: newStatus });
-            if (params.data.userId) {
-              await apiClient.put(`/auth/users/${params.data.userId}/status`, { status: newStatus });
-            }
             message.success(`Partner status updated to ${newStatus}`);
             fetchConnectors();
           } catch (err: any) {
@@ -353,37 +389,17 @@ const ConnectorHub: React.FC = () => {
   const handleRegister = async (values: any) => {
     setLoading(true);
     try {
-      const authRes = await apiClient.post('/auth/register', {
+      // One call: login + active partner profile + RM / Partner Manager. A Partner Manager's new partner joins their team.
+      await apiClient.post('/connectors/onboard', {
         email: values.email,
         password: values.password,
-        role: 'CONNECTOR'
-      });
-      const userId = authRes.data?.data?.userId;
-      if (!userId) throw new Error('Registration did not return a userId');
-
-      const connRes = await apiClient.post('/connectors', {
-        userId,
         firstName: values.firstName,
         lastName: values.lastName,
-        phone: values.phone || '',
-        region: values.region || '',
-        email: values.email,
-        role: 'CONNECTOR'
+        phone: values.phone || undefined,
+        region: values.region || undefined,
+        rmId: isAdmin ? values.rmId || undefined : undefined,
+        pmId: isAdmin ? values.pmId || undefined : undefined,
       });
-      const connectorId = connRes.data?.data?.id;
-
-      if (connectorId) {
-        await Promise.all([
-          apiClient.put(`/connectors/${connectorId}/status`, { status: 'ACTIVE' }),
-          apiClient.put(`/auth/users/${userId}/status`, { status: 'ACTIVE' })
-        ]);
-      }
-
-      if (connectorId && values.rmId) {
-        await apiClient.post(`/connectors/${connectorId}/assign-manager`, {
-          managerId: values.rmId, role: 'RM'
-        });
-      }
 
       setIsModalOpen(false);
       form.resetFields();
@@ -613,7 +629,7 @@ const ConnectorHub: React.FC = () => {
             </div>
           )
         },
-        {
+        ...(!isAdmin ? [] : [{
           key: '2',
           label: <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Banknote size={16} /> Bank Payout Slabs</div>,
           children: (
@@ -650,7 +666,7 @@ const ConnectorHub: React.FC = () => {
               </div>
             </div>
           )
-        }
+        }])
       ]} />
 
       {/* ── Channel Partner Profile Drawer ── */}
@@ -665,6 +681,7 @@ const ConnectorHub: React.FC = () => {
         onClose={() => setIsDrawerOpen(false)}
         onChangeTab={setDrawerTab}
         onSavePartnerPayout={handleSavePartnerPayout}
+        canEditPayouts={isAdmin}
       />
 
       {/* Partner Onboarding Modal */}
@@ -695,13 +712,28 @@ const ConnectorHub: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="rmId" label="Assign Dedicated RM">
-            <Select placeholder="Select RM (optional)" allowClear>
-              {rms.map((rm: any) => (
-                <Option key={rm.id} value={rm.id}>{rm.firstName} {rm.lastName}</Option>
-              ))}
-            </Select>
-          </Form.Item>
+          {isAdmin && (
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item name="rmId" label="Assign Dedicated RM">
+                  <Select placeholder="Select RM (optional)" allowClear>
+                    {rms.map((rm: any) => (
+                      <Option key={rm.id} value={rm.id}>{rm.firstName} {rm.lastName}</Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item name="pmId" label="Partner Manager">
+                  <Select placeholder="Select Partner Manager (optional)" allowClear>
+                    {pms.map((pm: any) => (
+                      <Option key={pm.id} value={pm.id}>{pm.firstName} {pm.lastName}</Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
           <Form.Item name="password" label="Set Login Password" rules={[{ required: true, min: 8, message: 'Minimum 8 characters required' }]}>
             <Input.Password placeholder="Set a login password for the partner (min 8 chars)" />
           </Form.Item>
