@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth.middleware';
 import { requireRoles } from '../middleware/role.middleware';
 import * as customerService from '../services/customer.service';
 import { ok, fail } from '../utils/response';
+import { createAutoAssignedLead } from '../services/leadAssignment.service';
 
 const PAN_RE     = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const AADHAAR_RE = /^\d{12}$/;
@@ -82,7 +83,10 @@ const router = Router();
 router.post('/leads', async (req: Request, res: Response) => {
   const parsed = leadSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json(fail(parsed.error.errors[0].message)); return; }
-  res.status(201).json(ok('Lead created', await customerService.createLead({ ...parsed.data, createdBy: 'website_form' })));
+  // The visitor never chooses who handles them: the lead goes to the next OPERATIONS user in turn
+  const { assignedTo: _ignored, ...data } = parsed.data;
+  const lead = await createAutoAssignedLead({ ...data, source: 'WEBSITE' });
+  res.status(201).json(ok('Lead created', { id: lead.id, status: lead.status }));
 });
 
 // ── All routes below require a staff login ─────────────────────────────────

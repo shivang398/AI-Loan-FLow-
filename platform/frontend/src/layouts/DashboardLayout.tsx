@@ -6,7 +6,7 @@ import {
   Wallet, Files, FileText, ChevronDown, UsersRound, Network,
   BookOpen, Calculator, Menu as MenuIcon, X, CheckCheck, UserCheck, Phone,
   MessageCircle, FileSearch,
-  Newspaper,
+  Newspaper, Gauge,
 } from 'lucide-react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -97,9 +97,11 @@ const DashboardLayout: React.FC = () => {
     { key: '/dashboard',           icon: <LayoutDashboard size={16} />, label: 'Overview',          roles: ['ADMIN'] },
     { key: '/rm/dashboard',        icon: <LayoutDashboard size={16} />, label: 'Regional Hub',      roles: ['RM'] },
     { key: '/ops/dashboard',       icon: <ClipboardList size={16} />,   label: 'Ops Queue',         roles: ['OPERATIONS'] },
+    { key: '/credit-leads',        icon: <Gauge size={16} />,           label: 'Credit Leads',      roles: ['ADMIN', 'OPERATIONS'] },
     { key: '/connector/dashboard', icon: <LayoutDashboard size={16} />, label: 'Overview',          roles: ['CONNECTOR'] },
 
     { key: '/admin/users',         icon: <Users size={16} />,           label: 'User Management',   roles: ['ADMIN'] },
+    { key: '/ops/dashboard',       icon: <ClipboardList size={16} />,   label: 'Website Leads',     roles: ['ADMIN'] },
     { key: '/partners',            icon: <Network size={16} />,         label: 'Partners',          roles: ['ADMIN'] },
     { key: '/calls',               icon: <Phone size={16} />,           label: 'Call Queue',        roles: ['OPERATIONS'] },
     { key: '/whatsapp',            icon: <MessageCircle size={16} />,   label: 'WhatsApp',          roles: ['ADMIN', 'OPERATIONS'] },

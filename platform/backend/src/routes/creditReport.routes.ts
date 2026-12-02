@@ -7,7 +7,9 @@ import {
   BUREAU, CONSENT_TEXT, MOBILE_PATTERN, PAN_PATTERN, PUBLIC_REQUESTER, exportCreditReportsCsv, findRecentPublicMatch, findRecentReport,
   listCreditReports, publicDailyCapReached, publicPullsEnabled, pullCreditReport, renderCreditReportPdf,
   signDownloadToken, verifyDownloadToken, type CreditReportFilters,
+  CREDIT_LEAD_BANDS, linkReportToLead, listCreditLeads, type CreditLeadBand,
 } from '../creditReport/creditReport.service';
+import { activeOpsUsers, leadForCreditCheck } from '../services/leadAssignment.service';
 
 const PULL_ROLES = ['ADMIN', 'RM', 'OPERATIONS', 'CONNECTOR'];
 const PORTALS = [...PULL_ROLES, PUBLIC_REQUESTER.role];
@@ -130,9 +132,26 @@ router.get('/export', requireRoles('ADMIN'), async (req: Request, res: Response)
   res.send(csv);
 });
 
+// GET /credit-reports/leads — landing-page credit checks handed to the Ops team, by score band.
+// OPERATIONS: the ones assigned to them. ADMIN: all, optionally for one employee (?assignedTo=email).
+router.get('/leads', requireRoles('ADMIN', 'OPERATIONS'), async (req: Request, res: Response) => {
+  const page = Math.max(0, parseInt(String(req.query.page ?? '0'), 10) || 0);
+  const size = Math.min(100, Math.max(1, parseInt(String(req.query.size ?? '20'), 10) || 20));
+  const band = String(req.query.band ?? 'ALL').toUpperCase() as CreditLeadBand;
+  const assignedTo = canSeeAll(req)
+    ? (typeof req.query.assignedTo === 'string' && req.query.assignedTo.trim() ? req.query.assignedTo.trim() : undefined)
+    : req.user!.email;
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+  const [data, team] = await Promise.all([
+    listCreditLeads({ band: CREDIT_LEAD_BANDS.includes(band) ? band : 'ALL', assignedTo, q: q || undefined, page, size }),
+    canSeeAll(req) ? activeOpsUsers() : Promise.resolve([]),
+  ]);
+  res.json(ok('Credit leads', { ...data, team: team.map(u => u.email) }));
+});
+
 // GET /credit-reports/:id/pdf — the report as a PDF download
 router.get('/:id/pdf', async (req: Request, res: Response) => {
-  const { pdf, fileName } = await renderCreditReportPdf(req.params.id, { id: req.user!.id, canSeeAll: canSeeAll(req) });
+  const { pdf, fileName } = await renderCreditReportPdf(req.params.id, { id: req.user!.id, email: req.user!.email, canSeeAll: canSeeAll(req) });
   sendPdf(res, pdf, fileName);
 });
 
@@ -173,6 +192,16 @@ publicCreditReportRouter.post('/', publicPullLimiter, async (req: Request, res: 
       return;
     }
     report = await pullCreditReport({ name: id.name, mobile: id.mobile, pan: id.pan }, { ...PUBLIC_REQUESTER, ip: req.ip });
+    // Every new landing-page check is a lead for the Ops team, handed out in turn. A request the bureau
+    // rejected as wrong details is left out (the visitor is told to correct and retry).
+    if (report.errorCode !== 'INVALID_PROVIDER_REQUEST') {
+      try {
+        const lead = await leadForCreditCheck({ name: id.name, mobile: id.mobile });
+        await linkReportToLead(report.id, lead.id);
+      } catch (err) {
+        console.error(`[CreditReport] ${report.id}: could not create the lead —`, (err as Error).message);
+      }
+    }
   }
 
   const message = resultMessage(report.status);

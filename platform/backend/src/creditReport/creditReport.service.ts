@@ -234,6 +234,66 @@ function withMobile<T extends { id: string; mobileEnc: string | null }>(row: T) 
   return { ...rest, mobile: mobileEnc ? unsealFromString(mobileEnc, `${row.id}:mobile`) : null };
 }
 
+// ── Credit-check leads (landing-page pulls handed to the Ops team) ──────────
+
+export const CREDIT_LEAD_BANDS = ['ALL', 'EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'NO_HISTORY', 'NOT_FETCHED'] as const;
+export type CreditLeadBand = typeof CREDIT_LEAD_BANDS[number];
+
+/** Score bands: Excellent 750+, Good 700–749, Fair 650–699, Poor below 650. */
+const BAND_WHERE: Record<Exclude<CreditLeadBand, 'ALL'>, object> = {
+  EXCELLENT:   { status: 'SUCCESS', score: { gte: 750 } },
+  GOOD:        { status: 'SUCCESS', score: { gte: 700, lt: 750 } },
+  FAIR:        { status: 'SUCCESS', score: { gte: 650, lt: 700 } },
+  POOR:        { status: 'SUCCESS', score: { gt: 0, lt: 650 } },
+  // CIBIL reports "no history" as a score of 0/-1 (or none)
+  NO_HISTORY:  { OR: [{ status: 'NOT_FOUND' }, { status: 'SUCCESS', score: null }, { status: 'SUCCESS', score: { lte: 0 } }] },
+  NOT_FETCHED: { status: 'UNAVAILABLE' },
+};
+
+export async function linkReportToLead(reportId: string, leadId: string) {
+  await customerDb.creditReport.update({ where: { id: reportId }, data: { leadId } });
+}
+
+/** Landing-page credit checks with their lead (who it is assigned to, call status), by score band. */
+export async function listCreditLeads(opts: { band: CreditLeadBand; assignedTo?: string; q?: string; page: number; size: number }) {
+  const base: Record<string, unknown> = { requestedByRole: PUBLIC_REQUESTER.role, leadId: { not: null } };
+  if (opts.assignedTo) {
+    const mine = await customerDb.lead.findMany({ where: { assignedTo: opts.assignedTo }, select: { id: true } });
+    base.leadId = { in: mine.map(l => l.id) };
+  }
+  if (opts.q) Object.assign(base, /^[6-9]\d{9}$/.test(opts.q) ? { mobileHash: sha256(opts.q) } : { name: { contains: opts.q } });
+
+  const where = opts.band === 'ALL' ? base : { AND: [base, BAND_WHERE[opts.band]] };
+  const bands = Object.keys(BAND_WHERE) as Exclude<CreditLeadBand, 'ALL'>[];
+  const [rows, total, ...bandCounts] = await Promise.all([
+    customerDb.creditReport.findMany({ where, select: { ...listFields, mobileEnc: true }, orderBy: { createdAt: 'desc' }, skip: opts.page * opts.size, take: opts.size }),
+    customerDb.creditReport.count({ where: base }),
+    ...bands.map(b => customerDb.creditReport.count({ where: { AND: [base, BAND_WHERE[b]] } })),
+  ]);
+
+  const leadIds = rows.map(r => r.leadId).filter((x): x is string => !!x);
+  const leads = await customerDb.lead.findMany({
+    where: { id: { in: leadIds } },
+    select: { id: true, assignedTo: true, status: true, lastDisposition: true, lastCalledAt: true, nextCallbackAt: true, totalAttempts: true },
+  });
+  const byId = new Map(leads.map(l => [l.id, l]));
+  const counts = Object.fromEntries([['ALL', total], ...bands.map((b, i) => [b, bandCounts[i]])]) as Record<CreditLeadBand, number>;
+  return {
+    items: rows.map(withMobile).map(r => ({ ...r, lead: r.leadId ? byId.get(r.leadId) ?? null : null })),
+    counts,
+    page: opts.page,
+    size: opts.size,
+  };
+}
+
+/** May this staff member open the report? Admin: any. Others: their own pulls, or a credit check assigned to them. */
+async function canOpenReport(row: { requestedBy: string; leadId: string | null }, viewer: { id: string; email: string; canSeeAll: boolean }) {
+  if (viewer.canSeeAll || row.requestedBy === viewer.id) return true;
+  if (!row.leadId) return false;
+  const lead = await customerDb.lead.findUnique({ where: { id: row.leadId }, select: { assignedTo: true } });
+  return !!lead?.assignedTo && lead.assignedTo === viewer.email;
+}
+
 const EXPORT_LIMIT = 50_000;
 
 /** CSV of the pull log for the admin (no report contents). */
@@ -271,9 +331,9 @@ export async function findRecentReport(mobile: string, withinDays: number, reque
   });
 }
 
-export async function renderCreditReportPdf(id: string, viewer: { id: string; canSeeAll: boolean } | 'PUBLIC_TOKEN') {
+export async function renderCreditReportPdf(id: string, viewer: { id: string; email: string; canSeeAll: boolean } | 'PUBLIC_TOKEN') {
   const row = await customerDb.creditReport.findUnique({ where: { id } });
-  if (!row || (viewer !== 'PUBLIC_TOKEN' && !viewer.canSeeAll && row.requestedBy !== viewer.id)) throw Object.assign(new Error('Report not found'), { status: 404 });
+  if (!row || (viewer !== 'PUBLIC_TOKEN' && !(await canOpenReport(row, viewer)))) throw Object.assign(new Error('Report not found'), { status: 404 });
   if (row.status !== 'SUCCESS' || !row.reportCipher || !row.reportIv || !row.reportTag) {
     throw Object.assign(new Error('No report is available for this request'), { status: 409 });
   }

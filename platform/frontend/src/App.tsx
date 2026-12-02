@@ -45,6 +45,7 @@ const TelecallerDashboard = lazyWithReload(() => import('./features/telecaller/c
 const WhatsAppPage = lazyWithReload(() => import('./features/operations/components/WhatsAppPage'));
 const WhatsAppCampaigns = lazyWithReload(() => import('./features/operations/components/WhatsAppCampaigns'));
 const CreditReportPage = lazyWithReload(() => import('./features/credit-report/CreditReportPage'));
+const CreditLeadsPage = lazyWithReload(() => import('./features/credit-report/CreditLeadsPage'));
 
 const queryClient = new QueryClient();
 
@@ -186,8 +187,12 @@ const App: React.FC = () => {
               </Route>
 
               {/* ── Operations ── */}
-              <Route element={<ProtectedRoute allowedRoles={['OPERATIONS']} />}>
+              {/* Admin also opens the leads queue to see who each website sign-up is assigned to */}
+              <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'OPERATIONS']} />}>
                 <Route path="/ops/dashboard" element={<FeatureErrorBoundary feature="Operations Dashboard"><OperationsDashboard /></FeatureErrorBoundary>} />
+                <Route path="/credit-leads"  element={<FeatureErrorBoundary feature="Credit Leads"><CreditLeadsPage /></FeatureErrorBoundary>} />
+              </Route>
+              <Route element={<ProtectedRoute allowedRoles={['OPERATIONS']} />}>
                 <Route path="/calls"         element={<FeatureErrorBoundary feature="Call Queue"><TelecallerDashboard /></FeatureErrorBoundary>} />
               </Route>
 

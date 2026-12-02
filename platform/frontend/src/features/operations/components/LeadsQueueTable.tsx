@@ -42,6 +42,9 @@ const LeadsQueueTable: React.FC<Props> = ({ leads, loading, onRefresh, onViewDet
             {record.source === 'WHATSAPP' && (
               <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 800, letterSpacing: '0.06em', color: '#15803D', background: '#F0FAF4', border: '1px solid #A3D9B8', padding: '0 5px' }}>WHATSAPP</span>
             )}
+            {record.source === 'CREDIT_CHECK' && (
+              <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 800, letterSpacing: '0.06em', color: '#1656b8', background: '#EFF5FF', border: '1px solid #B6CCF2', padding: '0 5px' }}>CREDIT CHECK</span>
+            )}
           </Text>
         </div>
       ),
