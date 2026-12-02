@@ -16,9 +16,106 @@ interface Member {
   interestedToday: number;
   dispositionsToday: Record<string, number>;
   lastCallAt: string | null;
+  openBySource: Record<string, number>;
 }
 
+interface TeamLead {
+  id: string;
+  firstName: string;
+  lastName: string;
+  mobile: string;
+  source: string;
+  status: string;
+  loanType: string | null;
+  loanAmount: string | number | null;
+  currentCity: string | null;
+  currentDistrict: string | null;
+  currentState: string | null;
+  currentPincode: string | null;
+  lastDisposition: string | null;
+  nextCallbackAt: string | null;
+  totalAttempts: number;
+  createdAt: string;
+  creditCheck: { score: number | null; status: string } | null;
+}
+
+/** Where a lead came from (leads.source) */
+const SOURCES: Record<string, { label: string; color: string; bg: string }> = {
+  WEBSITE:      { label: 'Website — Apply form', color: '#0B1E3D', bg: '#eef2f8' },
+  CREDIT_CHECK: { label: 'Website — Credit check', color: '#1656b8', bg: '#eff5ff' },
+  WHATSAPP:     { label: 'WhatsApp', color: '#15803D', bg: '#f0faf4' },
+};
+const sourceOf = (k: string) => SOURCES[k] ?? { label: pretty(k || 'OTHER'), color: '#475569', bg: '#f1f5f9' };
+
+const SourceChips: React.FC<{ counts: Record<string, number> }> = ({ counts }) => {
+  const entries = Object.entries(counts).filter(([, n]) => n > 0);
+  if (entries.length === 0) return <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      {entries.map(([k, n]) => {
+        const s = sourceOf(k);
+        return <span key={k} style={{ fontSize: 11, fontWeight: 700, color: s.color, background: s.bg, padding: '2px 8px', whiteSpace: 'nowrap' }}>{s.label} · {n}</span>;
+      })}
+    </div>
+  );
+};
+
+const scoreColour = (s: number) => (s >= 750 ? '#1a7f4b' : s >= 700 ? '#1656b8' : s >= 650 ? '#8f6300' : '#c0392b');
+const place = (l: TeamLead) => [l.currentCity || l.currentDistrict, l.currentState].filter(Boolean).join(', ') + (l.currentPincode ? ` ${l.currentPincode}` : '');
+
+/** One person's leads, loaded when their row is opened */
+const MemberLeads: React.FC<{ connectorId: string }> = ({ connectorId }) => {
+  const [leads, setLeads] = useState<TeamLead[] | null>(null);
+  useEffect(() => {
+    apiClient.get(`/team/ops/${connectorId}/leads`).then(r => setLeads(r.data.data)).catch(() => setLeads([]));
+  }, [connectorId]);
+
+  const cols: ColumnsType<TeamLead> = [
+    { title: 'Customer', key: 'name', width: 190, render: (_, l) => (
+      <div>
+        <div style={{ fontWeight: 600 }}>{`${l.firstName} ${l.lastName}`.trim()}</div>
+        <a href={`tel:+91${l.mobile}`} style={{ fontSize: 12 }}>{l.mobile}</a>
+      </div>
+    ) },
+    { title: 'Came from', dataIndex: 'source', width: 190, render: (src: string) => {
+      const s = sourceOf(src);
+      return <span style={{ fontSize: 11, fontWeight: 700, color: s.color, background: s.bg, padding: '2px 8px' }}>{s.label}</span>;
+    } },
+    { title: 'Location', key: 'place', width: 190, render: (_, l) => place(l) || <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>Not given</span> },
+    { title: 'Loan / score', key: 'need', width: 160, render: (_, l) => {
+      if (l.creditCheck) {
+        const sc = l.creditCheck.score;
+        return l.creditCheck.status === 'SUCCESS' && sc && sc > 0
+          ? <span>CIBIL <b style={{ color: scoreColour(sc) }}>{sc}</b></span>
+          : <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{l.creditCheck.status === 'UNAVAILABLE' ? 'Score not fetched' : 'No credit history'}</span>;
+      }
+      return l.loanAmount ? <span style={{ fontSize: 12 }}>{l.loanType ? `${pretty(l.loanType)} · ` : ''}₹{Number(l.loanAmount).toLocaleString('en-IN')}</span> : '—';
+    } },
+    { title: 'Status', key: 'status', width: 170, render: (_, l) => (
+      <div style={{ fontSize: 12 }}>
+        <div style={{ fontWeight: 600 }}>{pretty(l.lastDisposition || l.status)}</div>
+        <div style={{ color: 'var(--text-muted)' }}>{l.totalAttempts} call{l.totalAttempts === 1 ? '' : 's'}{l.nextCallbackAt ? ` · callback ${new Date(l.nextCallbackAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</div>
+      </div>
+    ) },
+    { title: 'Received', dataIndex: 'createdAt', width: 110, render: (d: string) => <span style={{ fontSize: 12 }}>{new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</span> },
+  ];
+
+  return (
+    <Table<TeamLead>
+      size="small"
+      columns={cols}
+      dataSource={leads ?? []}
+      loading={leads === null}
+      rowKey="id"
+      pagination={{ pageSize: 10, hideOnSinglePage: true }}
+      scroll={{ x: 1000 }}
+      locale={{ emptyText: 'No leads assigned yet' }}
+    />
+  );
+};
+
 interface Totals {
+  openBySource: Record<string, number>;
   people: number; openLeads: number; freshLeads: number; callsToday: number;
   interestedToday: number; callbacksOverdue: number; won: number;
 }
@@ -85,6 +182,7 @@ const MyTeam: React.FC = () => {
         </Tooltip>
       ),
     },
+    { title: 'Open leads came from', key: 'sources', width: 260, render: (_, m) => <SourceChips counts={m.openBySource ?? {}} /> },
     { title: 'Interested today', dataIndex: 'interestedToday', width: 120, align: 'center', sorter: (a, b) => a.interestedToday - b.interestedToday },
     {
       title: 'Callbacks', key: 'cb', width: 150,
@@ -128,6 +226,12 @@ const MyTeam: React.FC = () => {
         </div>
       )}
 
+      {totals && Object.keys(totals.openBySource ?? {}).length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12, fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+          Open leads came from: <SourceChips counts={totals.openBySource} />
+        </div>
+      )}
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Click a person to see their leads: where each came from, location, score and call status.</div>
       <div style={{ background: '#fff', border: '1px solid var(--surface-3)' }}>
         <Table<Member>
           columns={columns}
@@ -135,7 +239,11 @@ const MyTeam: React.FC = () => {
           rowKey="connectorId"
           loading={loading}
           pagination={false}
-          scroll={{ x: 1050 }}
+          scroll={{ x: 1310 }}
+          expandable={{
+            expandedRowRender: m => <MemberLeads connectorId={m.connectorId} />,
+            expandRowByClick: true,
+          }}
           locale={{ emptyText: <Empty description="No one is in your team yet — the admin adds Operations staff to your team in User Management" style={{ padding: '50px 0' }} /> }}
         />
       </div>
