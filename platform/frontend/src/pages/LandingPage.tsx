@@ -10,6 +10,7 @@ import CustomerRegistrationSection from '../features/landing/components/Customer
 import Loans               from '../features/landing/components/Loans';
 import PartnerProgram      from '../features/landing/components/PartnerProgram';
 import FAQ                 from '../features/landing/components/FAQ';
+import BlogTeaser          from '../features/landing/components/BlogTeaser';
 import Footer              from '../features/landing/components/Footer';
 import MobileStickyBar     from '../features/landing/components/MobileStickyBar';
 import { C, scrollToId } from '../features/landing/theme';
@@ -65,6 +66,7 @@ const LandingPage: React.FC = () => {
         <CustomerRegistrationSection />
         <Loans />
         <PartnerProgram />
+        <BlogTeaser />
         <FAQ />
         <Footer />
         <MobileStickyBar />

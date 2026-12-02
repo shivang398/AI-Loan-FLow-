@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { commsDb } from '../config/prisma';
+import { relatedPosts } from './blog.routes';
 
 /**
  * Server-side page metadata for the public website (technical SEO).
@@ -182,6 +183,12 @@ async function blogPost(slug: string): Promise<Rendered> {
   const published = post.publishedAt ?? post.createdAt;
   const words = post.content.split(/\s+/).filter(Boolean).length;
   const author = post.authorName || 'Real Money Team';
+  const related = await relatedPosts(post);
+  // Internal links: what to do next on the site, then other guides
+  const nextSteps = `<aside style="margin-top:36px"><h2>Next steps</h2><ul>
+<li><a href="/#credit-report">Check your CIBIL score free</a> — a soft check that does not affect your score</li>
+<li><a href="/#apply">Apply for a personal loan</a> — compare offers from leading banks and NBFCs with one application</li>
+</ul>${related.length ? `<h2>Related articles</h2><ul>${related.map(r => `<li><a href="/blog/${esc(r.slug)}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</aside>`;
   return {
     meta: {
       title: `${post.title} | Real Money`,
@@ -211,7 +218,7 @@ async function blogPost(slug: string): Promise<Rendered> {
     },
     body: bodyHtml('Real Money blog', post.title,
       `${esc(fmtDate(published))} · ${Math.max(1, Math.round(words / 200))} min read · By ${esc(author)}`,
-      `<article>${markdownToHtml(post.content)}</article>`),
+      `<article>${markdownToHtml(post.content)}</article>${nextSteps}`),
   };
 }
 

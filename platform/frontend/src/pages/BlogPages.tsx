@@ -12,7 +12,7 @@ import { BlogContent } from '../shared/components/BlogContent';
 import '../features/landing/styles/landing.css';
 
 interface PostSummary { slug: string; title: string; excerpt: string; authorName: string | null; publishedAt: string | null; readMinutes: number }
-interface Post extends PostSummary { content: string; updatedAt: string }
+interface Post extends PostSummary { content: string; updatedAt: string; related?: PostSummary[] }
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
@@ -134,6 +134,20 @@ export const BlogPostPage: React.FC = () => {
               <p style={{ fontSize: 15, color: C.ink, margin: '6px 0 16px' }}>Check your credit score free, then compare offers from leading banks and NBFCs with one application.</p>
               <Link to="/#credit-report" className="lp-btn lp-btn-gold" style={{ height: 44, padding: '0 22px', display: 'inline-flex', alignItems: 'center' }}>Check my credit score</Link>
             </div>
+            {post.related && post.related.length > 0 && (
+              <nav aria-label="Related articles" style={{ marginTop: 44 }}>
+                <h2 style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 26, color: C.navy, margin: '0 0 16px' }}>Related articles</h2>
+                <div style={{ display: 'grid', gap: 14 }}>
+                  {post.related.map(r => (
+                    <Link key={r.slug} to={`/blog/${r.slug}`} className="lp-card"
+                      style={{ display: 'block', background: C.white, border: `1px solid ${C.line}`, borderLeft: `3px solid ${C.gold}`, padding: '16px 20px', textDecoration: 'none' }}>
+                      <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 20, color: C.navy, lineHeight: 1.25 }}>{r.title}</div>
+                      <div style={{ fontSize: 14, color: C.muted, marginTop: 4 }}>{r.readMinutes} min read</div>
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            )}
             <div style={{ marginTop: 32 }}>
               <Link to="/blog" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: C.goldDeep, fontWeight: 600, textDecoration: 'none' }}><ArrowLeft size={15} /> All posts</Link>
             </div>

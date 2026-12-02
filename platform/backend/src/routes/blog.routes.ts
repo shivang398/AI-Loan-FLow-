@@ -45,7 +45,24 @@ const summary = (p: { slug: string; title: string; excerpt: string | null; conte
   readMinutes: readMinutes(p.content),
 });
 
-const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const STOP = new Set(['a', 'an', 'and', 'are', 'can', 'do', 'for', 'from', 'get', 'how', 'in', 'is', 'it', 'of', 'on', 'or', 'the', 'to', 'what', 'when', 'which', 'why', 'with', 'you', 'your', 'india', 'guide', 'tips']);
+const words = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w)));
+
+/**
+ * Other posts to link from a post (internal links for readers and search engines): the ones sharing the
+ * most title words first, then the newest.
+ */
+export async function relatedPosts(post: { id: string; title: string }, n = 3) {
+  const others = await commsDb.blogPost.findMany({ where: { status: 'PUBLISHED', id: { not: post.id } }, orderBy: { publishedAt: 'desc' }, take: 60 });
+  const mine = words(post.title);
+  return others
+    .map((p, i) => ({ p, score: [...words(p.title)].filter(w => mine.has(w)).length * 100 - i }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .map(({ p }) => summary(p));
+}
+
+const xmlEscape =(s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ═══ Public ════════════════════════════════════════════════════════════════════
 export const publicBlogRouter = Router();
@@ -81,7 +98,7 @@ publicBlogRouter.get('/:slug', async (req: Request, res: Response) => {
   const post = await commsDb.blogPost.findUnique({ where: { slug: req.params.slug } });
   if (!post || post.status !== 'PUBLISHED') { res.status(404).json(fail('Post not found')); return; }
   res.setHeader('Cache-Control', 'no-cache');   // always fresh: a post must show the moment it is published
-  res.json(ok('Blog post', { ...summary(post), content: post.content, updatedAt: post.updatedAt }));
+  res.json(ok('Blog post', { ...summary(post), content: post.content, updatedAt: post.updatedAt, related: await relatedPosts(post) }));
 });
 
 // ═══ Admin ═════════════════════════════════════════════════════════════════════
