@@ -133,6 +133,18 @@ const ConnectorHub: React.FC = () => {
     }
   };
 
+  /** Put a partner in an RM's team (replaces any earlier RM). */
+  const assignRm = async (partner: any, rmId: string) => {
+    try {
+      await apiClient.post(`/connectors/${partner.id}/assign-manager`, { managerId: rmId, role: 'RM' });
+      const rm = rms.find((r: any) => r.id === rmId);
+      message.success(`${partner.name || 'Partner'} is now in ${rm ? `${rm.firstName} ${rm.lastName}`.trim() : 'the RM'}'s team`);
+      fetchConnectors();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || 'Could not assign the RM');
+    }
+  };
+
   /* ─── Column definitions ─── */
   const connectorColumns: any[] = [
     {
@@ -160,6 +172,25 @@ const ConnectorHub: React.FC = () => {
       cellRenderer: (params: any) => (
         <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>{params.value}</span>
       )
+    },
+    {
+      field: 'assignedRM',
+      headerName: 'RM',
+      flex: 1.6,
+      minWidth: 180,
+      cellRenderer: (params: any) => (
+        <div style={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+          <Select
+            size="small"
+            style={{ width: '100%' }}
+            placeholder={<span style={{ color: '#DC2626' }}>Not assigned</span>}
+            value={params.value?.id}
+            onChange={(rmId: string) => assignRm(params.data, rmId)}
+            options={rms.map((r: any) => ({ value: r.id, label: `${r.firstName || ''} ${r.lastName || ''}`.trim() || r.email }))}
+            popupMatchSelectWidth={false}
+          />
+        </div>
+      ),
     },
     {
       field: 'status',

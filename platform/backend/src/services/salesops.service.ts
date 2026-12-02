@@ -20,10 +20,21 @@ export async function getConnectors(filters: { status?: string; region?: string;
     ...roleFilter,
   };
   const [items, total] = await Promise.all([
-    salesOpsDb.connector.findMany({ where, skip: filters.page * filters.size, take: filters.size, include: { performance: true }, orderBy: { createdAt: 'desc' } }),
+    salesOpsDb.connector.findMany({
+      where, skip: filters.page * filters.size, take: filters.size, orderBy: { createdAt: 'desc' },
+      include: {
+        performance: true,
+        // The RM each partner reports to (shown on the Partners page)
+        hierarchies: { where: { role: 'RM' }, include: { manager: { select: { id: true, firstName: true, lastName: true, email: true } } } },
+      },
+    }),
     salesOpsDb.connector.count({ where }),
   ]);
-  return { items, total, page: filters.page, size: filters.size };
+  const withRm = items.map(({ hierarchies, ...c }) => {
+    const rm = hierarchies.find((h) => h.manager)?.manager ?? null;
+    return { ...c, assignedRM: rm ? { id: rm.id, name: `${rm.firstName} ${rm.lastName}`.trim(), email: rm.email } : null };
+  });
+  return { items: withRm, total, page: filters.page, size: filters.size };
 }
 
 export async function getConnectorById(id: string) {
@@ -119,8 +130,9 @@ export async function createPayoutSlab(data: { connectorId?: string; bankName: s
 
 // ── Routing ───────────────────────────────────────────────────────────────────
 export async function getReportees(managerId: string) {
+  // The RM pages read each item as { connector, role, assignedAt } — return the mappings, not bare connectors
   const mappings = await salesOpsDb.hierarchyMapping.findMany({ where: { managerId }, include: { connector: { include: { performance: true } } } });
-  return mappings.map((m) => m.connector).filter(Boolean);
+  return mappings.filter((m) => m.connector);
 }
 
 export async function getConnectorStats(connectorId: string) {
