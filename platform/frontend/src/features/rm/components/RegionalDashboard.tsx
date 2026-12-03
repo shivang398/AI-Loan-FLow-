@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Table, Tag, Space, Avatar, Progress, Spin, Empty, Tooltip } from 'antd';
+import { Row, Col, Table, Tag, Space, Avatar, Progress, Spin, Empty, Tooltip, Alert } from 'antd';
+import { Link } from 'react-router-dom';
 import {
   MapPin, Users, CheckCircle, AlertTriangle, TrendingUp, TrendingDown,
   Activity, Target, RefreshCw, FileText, Clock, Award,
@@ -17,6 +18,7 @@ interface Connector { id: string; firstName: string; lastName: string; email: st
 interface HierarchyMapping { id: string; connector: Connector; manager: Connector; role: string; }
 interface Submission { id: string; fullName: string; loanAmount: number; loanPurpose: string; status: string; submittedAt: string; }
 interface Transaction { id: string; connectorId: string; loanAmount: number; totalPayout: number; status: string; createdAt: string; }
+interface OpsTotals { people: number; openLeads: number; freshLeads: number; callsToday: number; interestedToday: number; callbacksOverdue: number; won: number; }
 
 const STATUS_CONFIG: Record<string, { bg: string; color: string; label: string }> = {
   NEW:        { bg: '#eff6ff', color: '#2563eb', label: 'New'       },
@@ -43,6 +45,7 @@ const RegionalDashboard: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ sco
   const [reportees,   setReportees]   = useState<HierarchyMapping[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [transactions,setTransactions]= useState<Transaction[]>([]);
+  const [opsTeam,     setOpsTeam]     = useState<OpsTotals | null>(null);
   const [loading,     setLoading]     = useState(true);
   const [refreshing,  setRefreshing]  = useState(false);
 
@@ -70,6 +73,12 @@ const RegionalDashboard: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ sco
       setSubmissions(connIds.size > 0 ? allSubs : allSubs);
 
       setTransactions(txRes.data?.data?.items ?? txRes.data?.data ?? []);
+
+      // the RM's internal Operations team (website leads, calls) — not for Partner Managers
+      if (scope === 'RM') {
+        const teamRes = await apiClient.get('/team/ops').catch(() => null);
+        setOpsTeam(teamRes?.data?.data?.totals ?? null);
+      }
     } catch {
       /* silently degrade — partial data is better than a crash */
     } finally {
@@ -252,6 +261,49 @@ const RegionalDashboard: React.FC<{ scope?: 'RM' | 'PARTNER_MANAGER' }> = ({ sco
           </button>
         </Tooltip>
       </div>
+
+      {/* Internal Operations team — website leads and calls (details on My Team) */}
+      {scope === 'RM' && (
+        <div className="pro-card" style={{ padding: '18px 24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />
+              <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text-primary)' }}>My Operations Team</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>website leads &amp; calls</span>
+            </div>
+            <Link to="/rm/team" style={{ fontSize: 13, fontWeight: 600 }}>Open My Team →</Link>
+          </div>
+          {!opsTeam || opsTeam.people === 0 ? (
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              No Operations staff report to you yet. The admin sets this in User Management → “RM's Team”.
+            </div>
+          ) : (
+            <Row gutter={[16, 12]}>
+              {[
+                { label: 'Team members',      value: opsTeam.people,           color: '#8b5cf6' },
+                { label: 'Open leads',        value: opsTeam.openLeads,        color: '#3b82f6' },
+                { label: 'Not called yet',    value: opsTeam.freshLeads,       color: '#f59e0b' },
+                { label: 'Calls today',       value: opsTeam.callsToday,       color: '#0ea5e9' },
+                { label: 'Callbacks overdue', value: opsTeam.callbacksOverdue, color: '#ef4444' },
+                { label: 'Won',               value: opsTeam.won,              color: '#10b981' },
+              ].map(s => (
+                <Col key={s.label} xs={12} sm={8} xl={4}>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: s.color, lineHeight: 1 }}>{s.value}</div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 6 }}>{s.label}</div>
+                </Col>
+              ))}
+            </Row>
+          )}
+        </div>
+      )}
+
+      {teamConnectors.length === 0 && (
+        <Alert type="info" showIcon
+          message={scope === 'RM' ? 'No partners are mapped to you yet' : 'No partners are assigned to you yet'}
+          description={scope === 'RM'
+            ? 'The partner figures below (files, approvals, disbursals) fill in once the admin assigns partners to you in Partners → RM column, and those partners submit files.'
+            : 'Onboard partners from My Partners, or ask the admin to set you as Partner Manager on existing partners.'} />
+      )}
 
       {/* KPI Cards */}
       <Row gutter={[16, 16]}>
