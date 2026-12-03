@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { commsDb } from '../config/prisma';
 import { relatedPosts } from './blog.routes';
+import { LEGAL_PAGES, legalPage, EFFECTIVE, UPDATED } from '../legal/legalPages';
 
 /**
  * Server-side page metadata for the public website (technical SEO).
@@ -65,7 +66,15 @@ export function markdownToHtml(md: string): string {
     } else if ((m = line.match(/^>\s?(.*)$/))) {
       flushPara(); flushList(); out.push(`<blockquote>${inline(m[1])}</blockquote>`);
     } else if (/^\|.*\|$/.test(line)) {
-      continue;   // tables: shown by the React page only
+      flushPara(); flushList();
+      if (/^\|[\s:|-]+\|$/.test(line)) continue;   // the |---|---| row under the header
+      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      const last = out[out.length - 1];
+      if (last?.startsWith('<table>')) {
+        out[out.length - 1] = last.replace('</table>', `<tr>${cells.map(c => `<td>${inline(c)}</td>`).join('')}</tr></table>`);
+      } else {
+        out.push(`<table><tr>${cells.map(c => `<th>${inline(c)}</th>`).join('')}</tr></table>`);
+      }
     } else {
       flushList(); para.push(line);
     }
@@ -247,9 +256,27 @@ async function blogPost(slug: string): Promise<Rendered> {
   };
 }
 
+// Legal pages (/privacy-policy, /terms-and-conditions, …) — text from legal/legalPages.ts
+function legal(slug: string): Rendered | null {
+  const page = legalPage(slug);
+  if (!page) return null;
+  return {
+    meta: {
+      title: `${page.title} | Real Money`,
+      description: page.description,
+      path: `/${page.slug}`,
+      graph: [breadcrumbs([['Home', '/'], [page.title, `/${page.slug}`]])],
+    },
+    body: bodyHtml('Legal', page.title, `Effective date: ${esc(EFFECTIVE)} · Last updated: ${esc(UPDATED)}`,
+      `<article>${markdownToHtml(page.content)}</article>`
+      + `<p>${LEGAL_PAGES.map(l => `<a href="/${l.slug}">${esc(l.title)}</a>`).join(' · ')}</p>`),
+  };
+}
+
 async function render(path: string): Promise<Rendered | null> {
   const p = path.replace(/\/+$/, '') || '/';
   if (p === '/careers') return CAREERS;
+  if (/^\/[a-z-]+$/.test(p) && legalPage(p.slice(1))) return legal(p.slice(1));
   if (p === '/apply-now') return APPLY_NOW;
   if (p === '/credit-score') return CREDIT_SCORE;
   if (p === '/blog') return blogList();

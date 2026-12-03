@@ -29,6 +29,7 @@ import reportsRoutes from './routes/reports.routes';
 import careersRoutes from './routes/careers.routes';
 import blogRoutes, { publicBlogRouter } from './routes/blog.routes';
 import { publicSeoRouter } from './routes/seo.routes';
+import { publicLegalRouter } from './routes/legal.routes';
 import callRoutes from './routes/call.routes';
 import teamRoutes from './routes/team.routes';
 import creditReportRoutes, { publicCreditReportRouter } from './routes/creditReport.routes';
@@ -145,6 +146,7 @@ app.use('/reports', apiLimiter, reportsRoutes);
 // ── Careers ───────────────────────────────────────────────────────────────────
 app.use('/careers', careersRoutes);
 app.use('/public/blog', apiLimiter, publicBlogRouter);   // website blog, no login
+app.use('/public/legal', apiLimiter, publicLegalRouter); // privacy policy, terms etc., no login
 app.use('/blog', apiLimiter, blogRoutes);                 // ADMIN writes posts
 // Page <head>/<body> for the public site, fetched by nginx (SSI) when serving index.html — never by browsers
 app.use('/public/seo', publicSeoRouter);

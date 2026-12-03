@@ -1003,7 +1003,7 @@ const CustomerRegistrationSection: React.FC = () => {
         </div>
 
         <p style={{ textAlign: 'center', fontSize: 11.5, color: C.onDarkDim, marginTop: 18, fontWeight: 500 }}>
-          By submitting you agree to our Terms & Privacy Policy. Your data is encrypted and secure.
+          By submitting you agree to our <a href="/terms-and-conditions" target="_blank" rel="noopener" style={{ color: C.gold }}>Terms</a> &amp; <a href="/privacy-policy" target="_blank" rel="noopener" style={{ color: C.gold }}>Privacy Policy</a>. Your data is encrypted and secure.
         </p>
       </div>
     </section>

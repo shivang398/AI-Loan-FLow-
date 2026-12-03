@@ -14,6 +14,7 @@ import './index.css';
 // Staff screens load only after sign-in, so the public pages stay small and fast
 // Only the homepage is in the first download (page speed is a ranking signal); every other page loads on demand
 const CareersPage = lazyWithReload(() => import('./pages/CareersPage'));
+const LegalPage = lazyWithReload(() => import('./pages/LegalPage'));
 const LoginPage = lazyWithReload(() => import('./pages/auth/LoginPage'));
 const ForgotPasswordPage = lazyWithReload(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazyWithReload(() => import('./pages/auth/ResetPasswordPage'));
@@ -227,6 +228,12 @@ const App: React.FC = () => {
           <Route path="/careers" element={<CareersPage />} />
           <Route path="/apply-now" element={<ApplyNowPage />} />
           <Route path="/credit-score" element={<CreditScorePage />} />
+          <Route path="/privacy-policy" element={<LegalPage slug="privacy-policy" />} />
+          <Route path="/terms-and-conditions" element={<LegalPage slug="terms-and-conditions" />} />
+          <Route path="/rbi-disclosure" element={<LegalPage slug="rbi-disclosure" />} />
+          <Route path="/grievance-redressal" element={<LegalPage slug="grievance-redressal" />} />
+          <Route path="/fair-practice-code" element={<LegalPage slug="fair-practice-code" />} />
+          <Route path="/cookie-policy" element={<LegalPage slug="cookie-policy" />} />
           <Route path="/blog" element={<BlogListPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/partners/register" element={<Navigate to="/careers" replace />} />
