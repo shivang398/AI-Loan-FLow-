@@ -14,17 +14,17 @@ export const BUSINESS = {
   email: 'info@realmoneygroups.in',
   phone: '+91 99504 88666',
   address: '101, Shyam Anukampa Tower, Ashok Marg, C-Scheme, Jaipur, Rajasthan 302001',
-  supportHours: null as string | null,              // e.g. '10:00 am to 7:00 pm' (Mon–Sat)
-  callHours: null as string | null,                 // e.g. '9:00 am and 7:00 pm'
+  supportHours: '10:00 am to 6:30 pm' as string | null,   // shown as (Mon–Sat, …)
+  callHours: '10:00 am and 6:30 pm' as string | null,     // "Calls are made between …"
   creditBureau: 'TransUnion CIBIL',
-  retention: null as string | null,                 // e.g. '3 years'
+  retention: '6 months' as string | null,                 // after the customer's last interaction
   grievanceOfficer: null as null | { name: string; email: string; phone: string },
   nodalOfficer: null as null | { name: string; email: string; phone: string },
   lenders: [] as Array<{ name: string; type: 'Bank' | 'NBFC'; registration: string }>,
 };
 
 export const EFFECTIVE = '03 December 2026';
-export const UPDATED = '03 December 2026';
+export const UPDATED = '06 December 2026';
 
 export interface LegalPage { slug: string; title: string; description: string; content: string }
 
@@ -166,7 +166,7 @@ ${B.legalName} is a Corporate Direct Selling Agent. We are **not** a bank, a Non
 
 ## 3.2 Lender partners
 
-We work with banks and NBFCs under written agreements. The lenders are regulated by the RBI and are responsible for credit decisions, pricing, documentation, disbursal, collection and compliance with RBI rules, including the guidelines on digital lending and fair practices.${lenderTable}
+We work with leading banks and NBFCs of India under written agreements. The lenders are regulated by the RBI and are responsible for credit decisions, pricing, documentation, disbursal, collection and compliance with RBI rules, including the guidelines on digital lending and fair practices.${lenderTable}
 
 ## 3.3 What you should know before applying
 
