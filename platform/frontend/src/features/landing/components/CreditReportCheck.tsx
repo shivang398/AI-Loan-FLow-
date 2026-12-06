@@ -49,7 +49,7 @@ const CreditReportCheck: React.FC = () => {
       setResult(data.data);
       if (data.data.status === 'SUCCESS') download(data.data);
     } catch (err: any) {
-      message.error(err?.response?.data?.message ?? 'Could not fetch your credit report. Please try again.');
+      message.error(err?.response?.data?.message ?? 'Could not fetch your credit report. Please try again.', 10);   // long enough to read
     } finally {
       setLoading(false);
     }

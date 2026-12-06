@@ -34,11 +34,15 @@ const STATUS: Record<CreditReportRow['status'], { label: string; color: string }
   UNAVAILABLE: { label: 'Bureau unavailable', color: '#DC2626' },
 };
 
+// The bureau was reachable but refused the customer's details — not an outage
+const DETAILS_MISMATCH = new Set(['INVALID_PROVIDER_REQUEST', 'MOBILE_NOT_MATCHED']);
+
 // Short reason under a failed pull (codes from the backend's bureau adapter)
 const FAILURE_REASON: Record<string, string> = {
   AUTH_OR_CONFIGURATION_FAILED: 'Access details rejected (API key / client ID / workflow ID)',
   UNREADABLE_REPORT: 'Report received but not readable — saved, do not pull again',
-  INVALID_PROVIDER_REQUEST: 'Details rejected by the bureau (check name, mobile, PAN)',
+  INVALID_PROVIDER_REQUEST: 'CIBIL: invalid input — name or PAN does not match (check name exactly as on PAN)',
+  MOBILE_NOT_MATCHED: 'CIBIL could not match this mobile to the PAN — ask for the mobile registered with their bank',
   RATE_LIMITED: 'Bureau rate limit',
   NETWORK_OR_TIMEOUT: 'Bureau timed out',
   PROVIDER_UNAVAILABLE: 'Bureau returned an error',
@@ -191,7 +195,7 @@ const CreditReportPage: React.FC = () => {
       title: 'Status', dataIndex: 'status', width: 210,
       render: (s: CreditReportRow['status'], r) => (
         <span style={{ color: STATUS[s].color, fontWeight: 600, fontSize: 13 }}>
-          {STATUS[s].label}{r.source === 'MOCK' && <span style={{ color: MUTED, fontWeight: 400 }}> (test data)</span>}
+          {s === 'UNAVAILABLE' && DETAILS_MISMATCH.has(r.errorCode ?? '') ? <span style={{ color: '#B45309' }}>Details not matched</span> : STATUS[s].label}{r.source === 'MOCK' && <span style={{ color: MUTED, fontWeight: 400 }}> (test data)</span>}
           {s === 'SUCCESS' && r.bureau && (
             <div style={{ color: MUTED, fontWeight: 400, fontSize: 12 }}>{r.bureau === 'CRIF' ? 'CRIF High Mark' : 'TransUnion CIBIL'}</div>
           )}

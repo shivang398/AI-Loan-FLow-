@@ -39,6 +39,7 @@ const resultMessage = (status: string) => status === 'SUCCESS' ? 'Credit report 
 const FAILURE_MESSAGES: Record<string, string> = {
   AUTH_OR_CONFIGURATION_FAILED: 'The credit bureau rejected our access details — ask the admin to check the CRIF API key, client ID and workflow ID',
   INVALID_PROVIDER_REQUEST: 'The credit bureau rejected this request — check the name (as on PAN), mobile number and PAN',
+  MOBILE_NOT_MATCHED: 'CIBIL could not match this mobile number to the PAN — try the mobile number the customer gave their bank or lender',
   RATE_LIMITED: 'The credit bureau is limiting requests — please try again in a few minutes',
   NETWORK_OR_TIMEOUT: 'The credit bureau took too long to respond — please try again',
   PROVIDER_UNAVAILABLE: 'The credit bureau returned an error — please try again shortly',
@@ -193,7 +194,8 @@ publicCreditReportRouter.post('/', publicPullLimiter, async (req: Request, res: 
     }
     report = await pullCreditReport({ name: id.name, mobile: id.mobile, pan: id.pan }, { ...PUBLIC_REQUESTER, ip: req.ip });
     // Every new landing-page check is a lead for the Ops team, handed out in turn. A request the bureau
-    // rejected as wrong details is left out (the visitor is told to correct and retry).
+    // rejected as wrong details is left out (the visitor is told to correct and retry). A mobile CIBIL could
+    // not match is still the visitor's own contact number, so it stays a lead — Ops can call and help.
     if (report.errorCode !== 'INVALID_PROVIDER_REQUEST') {
       try {
         const lead = await leadForCreditCheck({ name: id.name, mobile: id.mobile });
@@ -208,7 +210,9 @@ publicCreditReportRouter.post('/', publicPullLimiter, async (req: Request, res: 
   if (report.status === 'UNAVAILABLE') {
     res.status(422).json(fail(report.errorCode === 'INVALID_PROVIDER_REQUEST'   // 422 so Cloudflare passes the message through
       ? 'We could not match these details. Please check your name (exactly as on PAN), mobile number and PAN.'
-      : report.errorCode === 'UNREADABLE_REPORT'
+      : report.errorCode === 'MOBILE_NOT_MATCHED'
+        ? 'CIBIL could not match this mobile number to your PAN. Please try again with the mobile number registered with your bank or on your loans and credit cards.'
+        : report.errorCode === 'UNREADABLE_REPORT'
         ? 'We received your report but could not prepare it right now. Our team will contact you shortly.'
         : message));
     return;

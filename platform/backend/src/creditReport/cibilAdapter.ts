@@ -33,6 +33,9 @@ export function loadCibilConfigFromEnv(env: NodeJS.ProcessEnv = process.env) {
   };
 }
 
+/** Tenacio's reply when CIBIL cannot tie the mobile to the PAN: "Please try again with an alternate phone number." */
+const ALTERNATE_MOBILE = /alternate (phone|mobile)/i;
+
 const isBag = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function classifyHttpFailure(status: number): CrifFailureCode {
@@ -108,6 +111,10 @@ export async function pullCibil(identity: CibilIdentity, fetchImpl: typeof fetch
     const errorCode = classifyHttpFailure(response.status);
     log(`step=lookup httpStatus=${response.status} classifiedAs=${errorCode}`);
     return { status: 'UNAVAILABLE', errorCode };
+  }
+  if (message !== null && ALTERNATE_MOBILE.test(message)) {
+    log(`step=lookup httpStatus=${response.status} classifiedAs=MOBILE_NOT_MATCHED`);
+    return { status: 'UNAVAILABLE', errorCode: 'MOBILE_NOT_MATCHED' };
   }
   if (body === null || message !== null) {
     const embedded = isBag(body) && typeof body.serviceStatusCode === 'number' ? body.serviceStatusCode : null;

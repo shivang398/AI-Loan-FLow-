@@ -1,6 +1,7 @@
 export type CrifFailureCode =
   | 'AUTH_OR_CONFIGURATION_FAILED'
   | 'INVALID_PROVIDER_REQUEST'
+  | 'MOBILE_NOT_MATCHED'        // CIBIL: the mobile is not on the person's bureau record ("try an alternate phone number")
   | 'RATE_LIMITED'
   | 'PROVIDER_UNAVAILABLE'
   | 'NETWORK_OR_TIMEOUT';
@@ -222,7 +223,7 @@ export function loadCrifConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Cri
 }
 
 export function isCrifFailureCode(value: unknown): value is CrifFailureCode {
-  return value === 'AUTH_OR_CONFIGURATION_FAILED' || value === 'INVALID_PROVIDER_REQUEST' || value === 'RATE_LIMITED' || value === 'PROVIDER_UNAVAILABLE' || value === 'NETWORK_OR_TIMEOUT';
+  return value === 'AUTH_OR_CONFIGURATION_FAILED' || value === 'INVALID_PROVIDER_REQUEST' || value === 'MOBILE_NOT_MATCHED' || value === 'RATE_LIMITED' || value === 'PROVIDER_UNAVAILABLE' || value === 'NETWORK_OR_TIMEOUT';
 }
 
 function classifyHttpFailure(status: number): CrifFailureCode {
