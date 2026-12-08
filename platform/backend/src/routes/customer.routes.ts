@@ -95,6 +95,21 @@ router.post('/leads', async (req: Request, res: Response) => {
 router.use(authenticate);
 router.use(requireRoles('ADMIN', 'RM', 'OPERATIONS'));
 
+/** An Operations user (not also ADMIN or RM) works only on the leads assigned to them. */
+const opsOnly = (req: Request) => {
+  const roles = req.user!.roles;
+  return roles.includes('OPERATIONS') && !roles.includes('ADMIN') && !roles.includes('RM');
+};
+/** The lead, if this user may see it; otherwise a 404 is sent and null returned. */
+async function leadFor(req: Request, res: Response) {
+  const lead = await customerService.getLeadById(req.params.id);
+  if (opsOnly(req) && (lead.assignedTo ?? '').toLowerCase() !== req.user!.email.toLowerCase()) {
+    res.status(404).json(fail('Lead not found'));
+    return null;
+  }
+  return lead;
+}
+
 router.post('/', async (req: Request, res: Response) => {
   const parsed = customerSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json(fail(parsed.error.errors[0].message)); return; }
@@ -109,8 +124,10 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.get('/leads', async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string ?? '0');
-  const size = parseInt(req.query.size as string ?? '20');
-  res.json(ok('Leads fetched', await customerService.getLeads({ status: req.query.status as string, assignedTo: req.query.assignedTo as string, page, size })));
+  const size = Math.min(1000, parseInt(req.query.size as string ?? '20') || 20);
+  // Operations staff see their own leads only; ADMIN and RM can see everyone's (or filter by assignedTo)
+  const assignedTo = opsOnly(req) ? req.user!.email : (req.query.assignedTo as string);
+  res.json(ok('Leads fetched', await customerService.getLeads({ status: req.query.status as string, assignedTo, page, size })));
 });
 
 router.post('/leads/reassign', requireRoles('ADMIN', 'RM', 'OPERATIONS'), async (req: Request, res: Response) => {
@@ -118,6 +135,7 @@ router.post('/leads/reassign', requireRoles('ADMIN', 'RM', 'OPERATIONS'), async 
 
   // Offboarding path: unassign all open leads belonging to a departing user
   if (fromEmail && !leadIds) {
+    if (opsOnly(req)) { res.status(403).json(fail('Only an admin or RM can hand over all of a user\'s leads')); return; }
     const { items } = await customerService.getLeads({ assignedTo: fromEmail, page: 0, size: 5000 });
     const open = items.filter((l: any) => !['CLOSED', 'REJECTED', 'DISBURSED'].includes(l.status));
     await Promise.all(open.map((l: any) => customerService.updateLead(l.id, { assignedTo: '' })));
@@ -126,15 +144,22 @@ router.post('/leads/reassign', requireRoles('ADMIN', 'RM', 'OPERATIONS'), async 
   }
 
   if (!Array.isArray(leadIds) || leadIds.length === 0 || !assignTo) { res.status(400).json(fail('leadIds (array) and assignTo are required')); return; }
+  if (opsOnly(req)) {
+    const mine = await customerService.getLeads({ assignedTo: req.user!.email, page: 0, size: 5000 });
+    const ids = new Set(mine.items.map((l: any) => l.id));
+    if (!(leadIds as string[]).every(id => ids.has(id))) { res.status(403).json(fail('You can only hand over your own leads')); return; }
+  }
   const results = await Promise.all((leadIds as string[]).map((id: string) => customerService.updateLead(id, { assignedTo: assignTo })));
   res.json(ok('Leads reassigned', { count: results.length }));
 });
 
 router.get('/leads/:id', async (req: Request, res: Response) => {
-  res.json(ok('Lead fetched', await customerService.getLeadById(req.params.id)));
+  const lead = await leadFor(req, res);
+  if (lead) res.json(ok('Lead fetched', lead));
 });
 
 router.put('/leads/:id', async (req: Request, res: Response) => {
+  if (!(await leadFor(req, res))) return;
   // Whitelist updatable fields — prevent mass assignment of id, createdBy, createdAt, etc.
   const { loanType, loanAmount, status, assignedTo, notes } = req.body;
   const updateData = Object.fromEntries(
@@ -145,12 +170,14 @@ router.put('/leads/:id', async (req: Request, res: Response) => {
 
 // Sub-routes used by the Ops Dashboard for targeted single-field updates
 router.put('/leads/:id/notes', requireRoles('ADMIN', 'OPERATIONS', 'RM'), async (req: Request, res: Response) => {
+  if (!(await leadFor(req, res))) return;
   const { notes } = req.body;
   if (notes === undefined) { res.status(400).json(fail('notes is required')); return; }
   res.json(ok('Notes updated', await customerService.updateLead(req.params.id, { notes })));
 });
 
 router.put('/leads/:id/status', requireRoles('ADMIN', 'OPERATIONS', 'RM'), async (req: Request, res: Response) => {
+  if (!(await leadFor(req, res))) return;
   const { status } = req.body;
   if (!status) { res.status(400).json(fail('status is required')); return; }
   res.json(ok('Status updated', await customerService.updateLead(req.params.id, { status })));

@@ -39,10 +39,27 @@ async function pickNext(): Promise<string | null> {
   return ops[(i + 1) % ops.length];
 }
 
-/** Create a lead and give it to the next OPERATIONS user. */
+/**
+ * Who already handles this customer: the assignee of their latest open lead (same mobile), if that person
+ * is still an active OPERATIONS user. Keeps one customer with one person — e.g. a credit check followed by
+ * the Apply form doesn't land with two different people.
+ */
+async function currentOwner(mobile: unknown): Promise<string | null> {
+  if (typeof mobile !== 'string' || !mobile) return null;
+  const open = await customerDb.lead.findFirst({
+    where: { mobile, status: { notIn: CLOSED_STATUSES }, assignedTo: { not: null } },
+    orderBy: { createdAt: 'desc' },
+    select: { assignedTo: true },
+  });
+  if (!open?.assignedTo) return null;
+  const ops = (await activeOpsUsers()).map(u => u.email);
+  return ops.includes(open.assignedTo) ? open.assignedTo : null;
+}
+
+/** Create a lead and give it to whoever already handles this customer, otherwise the next OPERATIONS user. */
 export function createAutoAssignedLead(data: Record<string, unknown> & { source: string }) {
   return serial(async () => {
-    const assignedTo = await pickNext();
+    const assignedTo = (await currentOwner(data.mobile)) ?? await pickNext();
     return customerDb.lead.create({
       data: { id: uuidv4(), ...(data as any), assignedTo, status: 'NEW', createdAt: new Date() },
     });

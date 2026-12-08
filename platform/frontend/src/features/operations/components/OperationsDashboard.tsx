@@ -59,7 +59,7 @@ const OperationsDashboard: React.FC = () => {
   const fetchLeads = async () => {
     setLoadingLeads(true);
     try {
-      const res = await api.get('/customers/leads');
+      const res = await api.get('/customers/leads', { params: { size: 1000 } });
       const data = res.data?.data ?? res.data ?? {};
       setLeads(Array.isArray(data) ? data : (data.items ?? []));
     } catch {
