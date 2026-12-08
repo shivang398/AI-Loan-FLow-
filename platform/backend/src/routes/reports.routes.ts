@@ -4,6 +4,7 @@ import { requireRoles } from '../middleware/role.middleware';
 import * as analyticsService from '../services/analytics.service';
 import * as salesOpsService from '../services/salesops.service';
 import { ok, fail } from '../utils/response';
+import { recordExport } from '../utils/audit';
 
 const router = Router();
 router.use(authenticate);
@@ -49,7 +50,8 @@ router.post('/send-test-email', requireRoles('ADMIN'), async (_req: Request, res
   res.json(ok('Test email queued', { status: 'QUEUED', message: 'Test email will be sent via email provider' }));
 });
 
-router.get('/connector-summary/download', requireRoles('ADMIN', 'RM'), async (_req: Request, res: Response) => {
+router.get('/connector-summary/download', requireRoles('ADMIN', 'RM'), async (req: Request, res: Response) => {
+  await recordExport(req, 'EXPORT_CONNECTOR_SUMMARY');
   const { items } = await salesOpsService.getConnectors({ page: 0, size: 5000 });
 
   const escape = (v: unknown) => {

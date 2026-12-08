@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { authenticate } from '../middleware/auth.middleware';
 import { requireRoles } from '../middleware/role.middleware';
 import { ok, fail } from '../utils/response';
+import { recordExport } from '../utils/audit';
 import {
   BUREAU, CONSENT_TEXT, MOBILE_PATTERN, PAN_PATTERN, PUBLIC_REQUESTER, exportCreditReportsCsv, findRecentPublicMatch, findRecentReport,
   listCreditReports, publicDailyCapReached, publicPullsEnabled, pullCreditReport, renderCreditReportPdf,
@@ -126,7 +127,9 @@ router.get('/', async (req: Request, res: Response) => {
 
 // GET /credit-reports/export — CSV of the pull log (admin only), same filters as the list
 router.get('/export', requireRoles('ADMIN'), async (req: Request, res: Response) => {
-  const csv = await exportCreditReportsCsv(parseFilters(req));
+  const filters = parseFilters(req);
+  const csv = await exportCreditReportsCsv(filters);
+  await recordExport(req, 'EXPORT_CREDIT_REPORTS_CSV', { filters });
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="credit-reports-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.setHeader('Cache-Control', 'no-store');
