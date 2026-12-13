@@ -25,6 +25,13 @@ const BUSINESS_ID = `${SITE}/#business`;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const jsonLd = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+/** Like clip, but ends on a whole word */
+const clipWords = (s: string, n: number) => {
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n - 1);
+  const sp = cut.lastIndexOf(' ');
+  return `${(sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.—-]+$/, '')}…`;
+};
 
 /** Inline Markdown → safe HTML: **bold**, *italic*, [text](link). Input is escaped first. */
 function inline(text: string): string {
@@ -138,7 +145,8 @@ const COL = 'max-width:760px;margin:0 auto';
 const bodyHtml = (eyebrow: string, title: string, sub: string, inner: string) => `<main style="${WRAP}">
   <header style="${HEADER}"><div style="${COL}"><p style="${EYEBROW}">${esc(eyebrow)}</p><h1 style="${H1}">${esc(title)}</h1>${sub ? `<p style="color:rgba(255,248,232,0.62);margin:14px 0 0">${sub}</p>` : ''}</div></header>
   <div style="${COL};padding:40px 20px 56px">${inner}
-    <p style="margin-top:40px"><a href="/" style="color:#9A7426">Real Money home</a> · <a href="/blog" style="color:#9A7426">Blog</a> · <a href="/careers" style="color:#9A7426">Careers</a></p>
+    <p style="margin-top:40px"><a href="/" style="color:#9A7426">Real Money home</a> · <a href="/credit-score" style="color:#9A7426">Free CIBIL score check</a> · <a href="/apply-now" style="color:#9A7426">Apply for a personal loan</a> · <a href="/blog" style="color:#9A7426">Blog</a> · <a href="/careers" style="color:#9A7426">Careers</a></p>
+    <p style="font-size:13px">${LEGAL_PAGES.map(l => `<a href="/${l.slug}" style="color:#9A7426">${esc(l.title)}</a>`).join(' · ')}</p>
   </div>
 </main>`;
 
@@ -213,19 +221,20 @@ async function blogPost(slug: string): Promise<Rendered> {
     };
   }
   const path = `/blog/${post.slug}`;
-  const description = clip(post.excerpt || plainText(post.content), 300);
+  // Search results cut descriptions at about 160 characters and titles at about 60
+  const description = clipWords(post.excerpt || plainText(post.content), 160);
   const published = post.publishedAt ?? post.createdAt;
   const words = post.content.split(/\s+/).filter(Boolean).length;
   const author = post.authorName || 'Real Money Team';
   const related = await relatedPosts(post);
   // Internal links: what to do next on the site, then other guides
   const nextSteps = `<aside style="margin-top:36px"><h2>Next steps</h2><ul>
-<li><a href="/#credit-report">Check your CIBIL score free</a> — a soft check that does not affect your score</li>
-<li><a href="/#apply">Apply for a personal loan</a> — compare offers from leading banks and NBFCs with one application</li>
+<li><a href="/credit-score">Check your CIBIL score free</a> — a soft check that does not affect your score</li>
+<li><a href="/apply-now">Apply for a personal loan</a> — compare offers from leading banks and NBFCs with one application</li>
 </ul>${related.length ? `<h2>Related articles</h2><ul>${related.map(r => `<li><a href="/blog/${esc(r.slug)}">${esc(r.title)}</a></li>`).join('')}</ul>` : ''}</aside>`;
   return {
     meta: {
-      title: `${post.title} | Real Money`,
+      title: post.title.length <= 46 ? `${post.title} | Real Money` : post.title,
       description,
       path,
       type: 'article',
@@ -268,8 +277,7 @@ function legal(slug: string): Rendered | null {
       graph: [breadcrumbs([['Home', '/'], [page.title, `/${page.slug}`]])],
     },
     body: bodyHtml('Legal', page.title, `Effective date: ${esc(EFFECTIVE)} · Last updated: ${esc(UPDATED)}`,
-      `<article>${markdownToHtml(page.content)}</article>`
-      + `<p>${LEGAL_PAGES.map(l => `<a href="/${l.slug}">${esc(l.title)}</a>`).join(' · ')}</p>`),
+      `<article>${markdownToHtml(page.content)}</article>`),   // links to the other legal pages: in the shared footer
   };
 }
 

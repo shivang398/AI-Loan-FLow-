@@ -72,7 +72,7 @@ const CreditReportCheck: React.FC = () => {
         >
           <Input size="large" placeholder="10-digit mobile" inputMode="numeric" prefix={<span style={{ color: C.muted }}>+91</span>} autoComplete="tel-national" />
         </Form.Item>
-        <Form.Item name="pan" label="PAN number" style={{ marginBottom: 14 }} normalize={(v: string) => (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)} rules={[{ required: true, message: 'Enter your PAN number' }, { pattern: /^[A-Z]{5}[0-9]{4}[A-Z]$/, message: 'Enter a valid PAN (e.g. ABCDE1234F)' }]}>
+        <Form.Item name="pan" label="PAN number" style={{ marginBottom: 14 }} extra={<span style={{ fontSize: 12 }}>Used only to fetch your report through a soft check. It does not affect your credit score.</span>} normalize={(v: string) => (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)} rules={[{ required: true, message: 'Enter your PAN number' }, { pattern: /^[A-Z]{5}[0-9]{4}[A-Z]$/, message: 'Enter a valid PAN (e.g. ABCDE1234F)' }]}>
           <Input size="large" placeholder="ABCDE1234F" maxLength={10} autoComplete="off" style={{ textTransform: 'uppercase' }} />
         </Form.Item>
         <Form.Item
@@ -91,7 +91,7 @@ const CreditReportCheck: React.FC = () => {
         </button>
         <p style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, lineHeight: 1.55, color: C.muted, margin: '14px 0 0' }}>
           <ShieldCheck size={15} color={C.goldDeep} style={{ flexShrink: 0, marginTop: 1 }} />
-          Your report is stored encrypted and deleted automatically after 6 months.
+          <span>Your report is stored encrypted and deleted automatically after 6 months. See our <a href="/privacy-policy" style={{ color: C.goldDeep }}>privacy policy</a>.</span>
         </p>
       </Form>
 

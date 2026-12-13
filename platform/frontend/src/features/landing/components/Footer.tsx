@@ -8,12 +8,11 @@ import { C, SANS } from '../theme';
 import { useGoToSection } from '../useGoToSection';
 import { Crest, Ornament } from './Royal';
 
+// Only profiles that exist. LinkedIn (company/realmoney), X and YouTube (@realmoneygroups) returned 404 in
+// Dec 2026, so they are left out until those accounts are created.
 const SOCIAL = [
-  { label: 'LinkedIn',  href: 'https://linkedin.com/company/realmoney' },
   { label: 'Instagram', href: 'https://instagram.com/realmoneygroups' },
-  { label: 'X',         href: 'https://twitter.com/realmoneygroups' },
   { label: 'Facebook',  href: 'https://facebook.com/realmoneygroups' },
-  { label: 'YouTube',   href: 'https://youtube.com/@realmoneygroups' },
 ];
 
 const head: React.CSSProperties = { fontFamily: SANS, fontSize: 11.5, fontWeight: 600, letterSpacing: '0.26em', textTransform: 'uppercase', color: C.gold, margin: '0 0 16px' };
