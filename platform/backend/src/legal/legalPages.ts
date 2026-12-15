@@ -12,7 +12,7 @@ export const BUSINESS = {
   cin: null as string | null,                       // e.g. 'U74999RJ2024PTC000000'
   gstin: null as string | null,
   email: 'info@realmoneygroups.in',
-  phone: '+91 99504 88666',
+  phone: '+91 93092 66803',
   address: '101, Shyam Anukampa Tower, Ashok Marg, C-Scheme, Jaipur, Rajasthan 302001',
   supportHours: '10:00 am to 6:30 pm' as string | null,   // shown as (Mon–Sat, …)
   callHours: '10:00 am and 6:30 pm' as string | null,     // "Calls are made between …"

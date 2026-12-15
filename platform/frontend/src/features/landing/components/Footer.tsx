@@ -1,6 +1,6 @@
 import React from 'react';
-import { Mail, Phone, MapPin } from 'lucide-react';
-import { ADDRESS_DISPLAY, EMAIL, PHONE_DISPLAY, PHONE_TEL } from '../contact';
+import { Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+import { ADDRESS_DISPLAY, EMAIL, PHONE_DISPLAY, PHONE_TEL, WHATSAPP_LINK } from '../contact';
 import { Link } from 'react-router-dom';
 import { LEGAL_LINKS } from '../legalLinks';
 import { RealMoneyLogoWhite } from '../../../shared/components/RealMoneyLogo';
@@ -50,6 +50,7 @@ const Footer: React.FC = () => {
               { Icon: MapPin, text: ADDRESS_DISPLAY },
               { Icon: Mail,   text: EMAIL,         href: `mailto:${EMAIL}` },
               { Icon: Phone,  text: PHONE_DISPLAY, href: PHONE_TEL },
+              { Icon: MessageCircle, text: 'Chat on WhatsApp', href: WHATSAPP_LINK },
             ].map(({ Icon, text, href }) => (
               <div key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '4px 0', maxWidth: 320 }}>
                 <Icon size={14} color={C.gold} style={{ flexShrink: 0, marginTop: 4 }} />
