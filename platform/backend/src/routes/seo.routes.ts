@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { commsDb } from '../config/prisma';
-import { relatedPosts } from './blog.routes';
+import { relatedPosts, LIVE, isLive } from './blog.routes';
 import { LEGAL_PAGES, legalPage, EFFECTIVE, UPDATED } from '../legal/legalPages';
 
 /**
@@ -193,7 +193,7 @@ const CREDIT_SCORE: Rendered = {
 
 async function blogList(): Promise<Rendered> {
   const posts = await commsDb.blogPost.findMany({
-    where: { status: 'PUBLISHED' }, orderBy: { publishedAt: 'desc' }, take: 50,
+    where: LIVE(), orderBy: { publishedAt: 'desc' }, take: 50,
     select: { slug: true, title: true, excerpt: true, content: true, publishedAt: true },
   });
   const items = posts.map(p => `<li style="margin-bottom:18px"><a href="/blog/${esc(p.slug)}" style="color:#0B1E3D;font-weight:600">${esc(p.title)}</a><br>${esc(clip(p.excerpt || plainText(p.content), 200))}</li>`);
@@ -214,7 +214,7 @@ async function blogList(): Promise<Rendered> {
 
 async function blogPost(slug: string): Promise<Rendered> {
   const post = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? await commsDb.blogPost.findUnique({ where: { slug } }) : null;
-  if (!post || post.status !== 'PUBLISHED') {
+  if (!post || !isLive(post)) {
     return {
       meta: { title: 'Post not found | Real Money Blog', description: 'This post may have been moved or unpublished.', path: `/blog/${slug}`, noindex: true },
       body: bodyHtml('Real Money blog', 'Post not found', 'This post may have been moved or unpublished.', '<p><a href="/blog">All posts</a></p>'),

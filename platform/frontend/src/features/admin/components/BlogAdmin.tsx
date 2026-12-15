@@ -127,7 +127,8 @@ const BlogAdmin: React.FC = () => {
     },
     {
       title: 'Status', dataIndex: 'status', width: 120,
-      render: (s: BlogPost['status']) => s === 'PUBLISHED' ? <Tag color="green">Published</Tag> : <Tag>Draft</Tag>,
+      render: (s: BlogPost['status'], p: BlogPost) => s !== 'PUBLISHED' ? <Tag>Draft</Tag>
+        : p.publishedAt && new Date(p.publishedAt) > new Date() ? <Tag color="blue">Scheduled</Tag> : <Tag color="green">Published</Tag>,
     },
     { title: 'Published', dataIndex: 'publishedAt', width: 170, render: (v: string | null) => <span style={{ fontSize: 13 }}>{fmt(v)}</span> },
     { title: 'Last edited', dataIndex: 'updatedAt', width: 170, render: (v: string) => <span style={{ fontSize: 13 }}>{fmt(v)}</span> },

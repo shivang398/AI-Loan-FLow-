@@ -53,7 +53,7 @@ const words = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter(
  * most title words first, then the newest.
  */
 export async function relatedPosts(post: { id: string; title: string }, n = 3) {
-  const others = await commsDb.blogPost.findMany({ where: { status: 'PUBLISHED', id: { not: post.id } }, orderBy: { publishedAt: 'desc' }, take: 60 });
+  const others = await commsDb.blogPost.findMany({ where: { ...LIVE(), id: { not: post.id } }, orderBy: { publishedAt: 'desc' }, take: 60 });
   const mine = words(post.title);
   return others
     .map((p, i) => ({ p, score: [...words(p.title)].filter(w => mine.has(w)).length * 100 - i }))
@@ -61,6 +61,13 @@ export async function relatedPosts(post: { id: string; title: string }, n = 3) {
     .slice(0, n)
     .map(({ p }) => summary(p));
 }
+
+/**
+ * A post visitors and search engines can see: PUBLISHED and its publish time has come. A post saved as
+ * PUBLISHED with a future publishedAt is "scheduled" — it appears on its own at that time.
+ */
+export const LIVE = () => ({ status: 'PUBLISHED', publishedAt: { lte: new Date() } });
+export const isLive = (p: { status: string; publishedAt: Date | null }) => p.status === 'PUBLISHED' && !!p.publishedAt && p.publishedAt <= new Date();
 
 const xmlEscape =(s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -71,7 +78,7 @@ export const publicBlogRouter = Router();
 publicBlogRouter.get('/', async (req: Request, res: Response) => {
   const page = Math.max(0, parseInt(String(req.query.page ?? '0'), 10) || 0);
   const size = Math.min(50, Math.max(1, parseInt(String(req.query.size ?? '12'), 10) || 12));
-  const where = { status: 'PUBLISHED' };
+  const where = LIVE();
   const [rows, total] = await Promise.all([
     commsDb.blogPost.findMany({ where, orderBy: { publishedAt: 'desc' }, skip: page * size, take: size }),
     commsDb.blogPost.count({ where }),
@@ -82,7 +89,7 @@ publicBlogRouter.get('/', async (req: Request, res: Response) => {
 
 // GET /public/blog/sitemap.xml — served to search engines as /sitemap-blog.xml (nginx)
 publicBlogRouter.get('/sitemap.xml', async (_req: Request, res: Response) => {
-  const posts = await commsDb.blogPost.findMany({ where: { status: 'PUBLISHED' }, select: { slug: true, updatedAt: true }, orderBy: { publishedAt: 'desc' } });
+  const posts = await commsDb.blogPost.findMany({ where: LIVE(), select: { slug: true, updatedAt: true }, orderBy: { publishedAt: 'desc' } });
   const urls = [
     // the blog index changes whenever a post does — its lastmod is the newest post's
     `  <url><loc>${SITE}/blog</loc>${posts[0] ? `<lastmod>${posts.reduce((a, p) => (p.updatedAt > a ? p.updatedAt : a), posts[0].updatedAt).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
@@ -96,7 +103,7 @@ publicBlogRouter.get('/sitemap.xml', async (_req: Request, res: Response) => {
 // GET /public/blog/:slug — one published post
 publicBlogRouter.get('/:slug', async (req: Request, res: Response) => {
   const post = await commsDb.blogPost.findUnique({ where: { slug: req.params.slug } });
-  if (!post || post.status !== 'PUBLISHED') { res.status(404).json(fail('Post not found')); return; }
+  if (!post || !isLive(post)) { res.status(404).json(fail('Post not found')); return; }
   res.setHeader('Cache-Control', 'no-cache');   // always fresh: a post must show the moment it is published
   res.json(ok('Blog post', { ...summary(post), content: post.content, updatedAt: post.updatedAt, related: await relatedPosts(post) }));
 });
