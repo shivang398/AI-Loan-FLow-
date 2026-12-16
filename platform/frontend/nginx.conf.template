@@ -36,13 +36,13 @@ http {
     # the backend renders into index.html via SSI — see backend/src/routes/seo.routes.ts. Matched on
     # $request_uri because try_files rewrites $uri to /index.html.
     map $request_uri $seo_path {
-        ~^(/blog(?:/[a-z0-9-]+)?|/careers|/apply-now|/credit-score|/(?:privacy-policy|terms-and-conditions|rbi-disclosure|grievance-redressal|fair-practice-code|cookie-policy))/?(?:\?.*)?$  $1;
+        ~^(/blog(?:/[a-z0-9-]+)?|/careers|/apply-now|/credit-score|/personal-loan-jaipur|/(?:privacy-policy|terms-and-conditions|rbi-disclosure|grievance-redressal|fair-practice-code|cookie-policy))/?(?:\?.*)?$  $1;
         default  "";
     }
     # Only real public pages may be indexed. The portal and unknown URLs (the app answers those with a
     # redirect page, not a 404) get "X-Robots-Tag: noindex" so they never show up as soft-404s in Google.
     map $request_uri $robots_tag {
-        ~^/(?:blog(?:/[a-z0-9-]+)?/?|careers/?|apply-now/?|credit-score/?|(?:privacy-policy|terms-and-conditions|rbi-disclosure|grievance-redressal|fair-practice-code|cookie-policy)/?)?(?:\?.*)?$  "";
+        ~^/(?:blog(?:/[a-z0-9-]+)?/?|careers/?|apply-now/?|credit-score/?|personal-loan-jaipur/?|(?:privacy-policy|terms-and-conditions|rbi-disclosure|grievance-redressal|fair-practice-code|cookie-policy)/?)?(?:\?.*)?$  "";
         ~^/[\w.-]+\.(?:xml|txt|png|jpg|jpeg|svg|ico|webp)(?:\?.*)?$  "";
         ~^/assets/                                               "";
         default                                                  "noindex";
@@ -173,6 +173,11 @@ http {
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_connect_timeout 2s;
             proxy_read_timeout 4s;                         # backend slow/down → page still loads (fallback)
+        }
+
+        # The Jaipur city guide became the /personal-loan-jaipur landing page (one page per search, no duplicate)
+        location ~ ^/blog/personal-loan-in-jaipur/?$ {
+            return 301 https://${DOMAIN}/personal-loan-jaipur$is_args$args;
         }
 
         # Common misspelling of the blog address → the real one (permanent, keeps the post)

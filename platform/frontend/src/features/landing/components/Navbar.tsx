@@ -51,11 +51,11 @@ const Navbar: React.FC = () => {
 
           <nav className="nav-desktop" style={{ gap: 34 }}>
             {NAV_LINKS.map(l => (
-              <button key={l.id} onClick={() => go(l.id)} className="lp-navlink" style={linkStyle}
+              <a key={l.id} href={`/#${l.id}`} onClick={e => { e.preventDefault(); go(l.id); }} className="lp-navlink" style={{ ...linkStyle, textDecoration: 'none' }}
                 onMouseEnter={e => (e.currentTarget.style.color = C.goldLight)}
                 onMouseLeave={e => (e.currentTarget.style.color = C.onDarkDim)}>
                 {l.label}
-              </button>
+              </a>
             ))}
             {/* Real <a href> links (not buttons) so search engines can follow them */}
             <Link to="/blog" className="lp-navlink" style={{ ...linkStyle, textDecoration: 'none' }}
@@ -85,10 +85,13 @@ const Navbar: React.FC = () => {
         }}
       >
         {NAV_LINKS.map(l => (
-          <button key={l.id} onClick={() => go(l.id)} style={{ ...linkStyle, display: 'block', width: '100%', textAlign: 'left', padding: '16px 24px', color: C.onDark, borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
+          <a key={l.id} href={`/#${l.id}`} onClick={e => { e.preventDefault(); go(l.id); }} style={{ ...linkStyle, display: 'block', width: '100%', boxSizing: 'border-box', textAlign: 'left', padding: '16px 24px', color: C.onDark, textDecoration: 'none', borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
             {l.label}
-          </button>
+          </a>
         ))}
+        <Link to="/personal-loan-jaipur" onClick={() => setOpen(false)} style={{ ...linkStyle, display: 'block', width: '100%', boxSizing: 'border-box', textAlign: 'left', padding: '16px 24px', color: C.onDark, textDecoration: 'none', borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
+          Jaipur
+        </Link>
         <Link to="/blog" onClick={() => setOpen(false)} style={{ ...linkStyle, display: 'block', width: '100%', boxSizing: 'border-box', textAlign: 'left', padding: '16px 24px', color: C.onDark, textDecoration: 'none', borderBottom: '1px solid rgba(201,160,74,0.14)' }}>
           Blog
         </Link>

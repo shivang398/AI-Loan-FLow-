@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ConfigProvider, App as AntdApp } from 'antd';
+import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ShieldCheck, Clock, Landmark } from 'lucide-react';
 import Navbar from '../features/landing/components/Navbar';
 import Footer from '../features/landing/components/Footer';
 import TrustBand from '../features/landing/components/TrustBand';
-import FAQ from '../features/landing/components/FAQ';
+import EmiCalculator from '../features/landing/components/EmiCalculator';
+import { BlogContent } from '../shared/components/BlogContent';
 import CreditReportCheck from '../features/landing/components/CreditReportCheck';
 import CustomerRegistrationSection from '../features/landing/components/CustomerRegistrationSection';
 import MobileStickyBar from '../features/landing/components/MobileStickyBar';
@@ -18,7 +20,10 @@ import '../features/landing/styles/landing.css';
  * Standalone landing pages (Google Ads, WhatsApp, partners can link straight to them):
  *   /apply-now     the personal-loan application form
  *   /credit-score  the free CIBIL score check
- * Same forms as the homepage, without the rest of the homepage around them.
+ *   /personal-loan-jaipur  the Jaipur page (rates, eligibility, documents, office)
+ * Same forms as the homepage, without the rest of the homepage around them. The long text under each form
+ * (eligibility, documents, rates, FAQ) comes from the backend (backend/src/content/landingPages.ts), which
+ * also renders it for search engines — one copy of the text.
  */
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -44,6 +49,23 @@ const Point: React.FC<{ icon: React.ElementType; children: React.ReactNode }> = 
 const Eyebrow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.3em', textTransform: 'uppercase', color: C.gold, margin: 0 }}>{children}</p>
 );
+
+/** The page's long-form text, loaded from GET /api/public/pages/:slug */
+const PageText: React.FC<{ slug: string }> = ({ slug }) => {
+  const [page, setPage] = useState<{ content: string; updated: string } | null>(null);
+  useEffect(() => {
+    axios.get(`/api/public/pages/${slug}`).then(r => setPage(r.data.data)).catch(() => setPage(null));
+  }, [slug]);
+  if (!page) return null;
+  return (
+    <section style={{ background: C.ivory, padding: 'clamp(44px, 6vw, 72px) 0' }}>
+      <div style={{ maxWidth: 820, margin: '0 auto', padding: '0 24px' }}>
+        <BlogContent content={page.content} />
+        <p style={{ fontSize: 13, color: C.muted, marginTop: 32 }}>Last updated: {page.updated} · Real Money, C-Scheme, Jaipur</p>
+      </div>
+    </section>
+  );
+};
 
 const h1: React.CSSProperties = { fontFamily: DISPLAY, fontWeight: 600, fontSize: 'clamp(34px, 4.6vw, 54px)', lineHeight: 1.08, color: C.onDark, margin: '14px 0 0' };
 const dark = `radial-gradient(ellipse 60% 70% at 85% 50%, ${C.navySoft} 0%, ${C.midnight} 65%)`;
@@ -73,7 +95,8 @@ export const ApplyNowPage: React.FC = () => {
       </section>
       <CustomerRegistrationSection />
       <TrustBand />
-      <FAQ />
+      <PageText slug="apply-now" />
+      <EmiCalculator />
     </Shell>
   );
 };
@@ -105,7 +128,38 @@ export const CreditScorePage: React.FC = () => {
         </div>
       </section>
       <TrustBand />
-      <FAQ />
+      <PageText slug="credit-score" />
+    </Shell>
+  );
+};
+
+/** /personal-loan-jaipur — local landing page */
+export const JaipurPage: React.FC = () => {
+  usePageMeta({
+    title: 'Personal Loan in Jaipur: Rates & Eligibility | Real Money',
+    description: 'Compare personal loans in Jaipur from leading banks and NBFCs, from 10.50% p.a. Free advice from a local advisor in C-Scheme.',
+    path: '/personal-loan-jaipur',
+  });
+  return (
+    <Shell>
+      <section style={{ background: dark, padding: 'clamp(44px, 6vw, 72px) 0 clamp(28px, 4vw, 40px)' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto', padding: '0 24px' }}>
+          <Eyebrow>Personal loans · Jaipur, Rajasthan</Eyebrow>
+          <h1 style={h1}>Personal loan in Jaipur</h1>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '22px 0 0', display: 'grid', gap: 10 }}>
+            <Point icon={Landmark}>From 10.50% p.a., up to ₹50 lakh, from leading banks and NBFCs</Point>
+            <Point icon={CheckCircle2}>Free for you. The lender pays us, never you</Point>
+            <Point icon={Clock}>A local advisor in C-Scheme calls you within 24 hours</Point>
+          </ul>
+          <p style={{ color: C.onDarkDim, fontSize: 14, margin: '18px 0 0' }}>
+            <Link to="/apply-now" style={{ color: C.gold, fontWeight: 600 }}>Apply now</Link> · <Link to="/credit-score" style={{ color: C.gold, fontWeight: 600 }}>Check your CIBIL score free</Link>
+          </p>
+        </div>
+      </section>
+      <PageText slug="personal-loan-jaipur" />
+      <EmiCalculator />
+      <CustomerRegistrationSection />
+      <TrustBand />
     </Shell>
   );
 };

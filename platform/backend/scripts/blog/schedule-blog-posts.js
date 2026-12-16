@@ -6,9 +6,12 @@
 //   docker cp backend/scripts/blog realmoney-prod-backend-1:/app/blog-batch
 //   docker exec -w /app realmoney-prod-backend-1 node blog-batch/schedule-blog-posts.js            (preview — changes nothing)
 //   docker exec -w /app realmoney-prod-backend-1 node blog-batch/schedule-blog-posts.js --apply    (saves them as scheduled)
-// Options: --start=2026-12-16 (first day, default tomorrow IST)   --print=<slug> (show one article's text)
+// Options: --start=2026-12-16 (first day, default tomorrow IST; the EMI and CIBIL-plan guides: --start=2027-01-01)   --print=<slug> (show one article's text)
 //          --dry (no database at all; for checking the text locally)
 const { CITIES, STATES } = require('./city-posts-data');
+const { EXTRA_POSTS } = require('./extra-posts');
+// Jaipur has its own landing page (/personal-loan-jaipur; nginx 301s the old blog address to it)
+const SKIP = new Set(['personal-loan-in-jaipur']);
 
 const APPLY = process.argv.includes('--apply');
 const DRY = process.argv.includes('--dry');
@@ -328,7 +331,8 @@ function buildQueue() {
     }
     if (STATES[key].hubSlug) queue.push(stateHub(key));
   }
-  return queue;
+  queue.push(...EXTRA_POSTS);
+  return queue.filter(p => !SKIP.has(p.slug));
 }
 
 function slotTimes(n, startDay) {

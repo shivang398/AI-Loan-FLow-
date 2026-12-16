@@ -59,6 +59,7 @@ const LandingPage: React.FC = () => {
       {/* Borrowers: hero → lending network → how it works → charter → apply → loans → reviews; then channel partners; then FAQ */}
       <div style={{ minHeight: '100vh', background: C.white, fontFamily: 'Inter, sans-serif' }}>
         <Navbar />
+        <main>
         <Hero />
         <TrustBand />
         <HowItWorks />
@@ -68,6 +69,7 @@ const LandingPage: React.FC = () => {
         <PartnerProgram />
         <BlogTeaser />
         <FAQ />
+        </main>
         <Footer />
         <MobileStickyBar />
       </div>

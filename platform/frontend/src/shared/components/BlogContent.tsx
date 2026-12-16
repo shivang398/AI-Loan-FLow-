@@ -62,12 +62,15 @@ function components(t: BlogContentTheme): Components {
   };
 }
 
+/** A line that is only a bold question ("**Is it free?**") is an FAQ question: show it as a heading (same rule as the crawler copy) */
+const questionsToHeadings = (md: string) => md.replace(/^[ \t]*\*\*([^*\n]+\?)\*\*[ \t]*$/gm, '### $1');
+
 export const BlogContent: React.FC<{ content: string; theme?: Partial<BlogContentTheme> }> = ({ content, theme }) => {
   const t = { ...DEFAULT_THEME, ...theme };
   return (
     <div className="blog-content">
       <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} skipHtml components={components(t)}>
-        {content}
+        {questionsToHeadings(content)}
       </ReactMarkdown>
     </div>
   );

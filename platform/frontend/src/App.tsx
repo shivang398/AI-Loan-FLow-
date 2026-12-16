@@ -42,6 +42,7 @@ const CareerApplications = lazyWithReload(() => import('./features/admin/compone
 const BlogAdmin = lazyWithReload(() => import('./features/admin/components/BlogAdmin'));
 const ApplyNowPage = lazyWithReload(() => import('./pages/LeadPages').then(m => ({ default: m.ApplyNowPage })));
 const CreditScorePage = lazyWithReload(() => import('./pages/LeadPages').then(m => ({ default: m.CreditScorePage })));
+const JaipurPage = lazyWithReload(() => import('./pages/LeadPages').then(m => ({ default: m.JaipurPage })));
 const BlogListPage = lazyWithReload(() => import('./pages/BlogPages').then(m => ({ default: m.BlogListPage })));
 const BlogPostPage = lazyWithReload(() => import('./pages/BlogPages').then(m => ({ default: m.BlogPostPage })));
 const PoliciesPage = lazyWithReload(() => import('./features/policies/components/PoliciesPage'));
@@ -228,6 +229,7 @@ const App: React.FC = () => {
           <Route path="/careers" element={<CareersPage />} />
           <Route path="/apply-now" element={<ApplyNowPage />} />
           <Route path="/credit-score" element={<CreditScorePage />} />
+          <Route path="/personal-loan-jaipur" element={<JaipurPage />} />
           <Route path="/privacy-policy" element={<LegalPage slug="privacy-policy" />} />
           <Route path="/terms-and-conditions" element={<LegalPage slug="terms-and-conditions" />} />
           <Route path="/rbi-disclosure" element={<LegalPage slug="rbi-disclosure" />} />
